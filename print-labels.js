@@ -53,8 +53,9 @@ window.PrintLabels=(()=>{
   const widths={'.':0,"'":.08,'&':.78,m:.9};
 
   const mm=1e6/25.4; // Clipper units per millimeter
-  // A 2 mm cap height including the stroke. Only shrink to fit.
-  const stroke=.2, labelSize=2*mm/(1+stroke);
+  // Keep raised strokes wider than a 0.4 mm nozzle, even on a tight rim.
+  const raised={max:2.2*mm,min:1.8*mm,stroke:.56*mm};
+  const inset={max:2*mm/1.2,min:0};
   function line(text,gap){
     let width=0;
     const glyphs=[];
@@ -71,9 +72,10 @@ window.PrintLabels=(()=>{
 
   // Expand the label box around an interior point until a side or corner
   // first meets an edge. Try both single-line and stacked dimensions.
-  function straight(rings,spot,rows,vertical){
-    const w=Math.max(...rows.map(r=>r.width))/2+.22,h=.82*rows.length;
-    let scale=labelSize;
+  function straight(rings,spot,rows,vertical,style){
+    const w=Math.max(...rows.map(r=>r.width))/2+(style===raised ? .2 : .22);
+    const h=.82*rows.length-(style===raised ? .1 : 0);
+    let scale=style.max;
     function local([X,Y]){
       const x=X-spot.x,y=Y-spot.y;
       return vertical?[y/w,-x/h]:[x/w,y/h];
@@ -90,6 +92,7 @@ window.PrintLabels=(()=>{
         u=x;v=y;
       }
     }
+    if(scale<style.min)return {score:0};
     const glyphs=rows.flatMap((row,i)=>row.glyphs.map(g=>{
       const x=g.x*scale,y=((rows.length-1)/2-i)*1.64*scale;
       return {...g,X:spot.x+(vertical?-y:x),Y:spot.y+(vertical?x:y),u:vertical?0:1,v:vertical?1:0};
@@ -99,10 +102,12 @@ window.PrintLabels=(()=>{
 
   // A narrow stencil can have room along the rim but no central label area.
   // Follow an inset of the cutting edge, preferring straight, upright runs.
-  function rim(outer,rings,row,best){
+  function rim(outer,rings,text,best,style){
     const C=ClipperLib,offset=new C.ClipperOffset(2,.02*mm);
     offset.AddPath(outer,C.JoinType.jtRound,C.EndType.etClosedPolygon);
-    for(let scale=labelSize;scale>Math.max(best.score,.5*mm);scale*=.88){
+    for(let scale=style.max;scale>Math.max(best.score,.5*mm);scale=Math.max(style.min,scale*.88)){
+      const compact=scale===style.min;
+      const row=compact?line(text.replace('  ',' ').replace(' mm','mm'),.51):line(text,style===raised ? .64 : .54);
       const paths=[];
       offset.Execute(paths,-.87*scale);
       for(const path of paths){
@@ -124,28 +129,41 @@ window.PrintLabels=(()=>{
         }
         for(let i=0;i<48;i++){
           const start=i*length/48,glyphs=[];
-          let bend=0;
+          let bend=0,extra=0;
           for(const g of row.glyphs){
-            const s=start+g.x*scale,[X,Y]=at(s);
-            const [a,b]=at(s-.35*scale),[c,d]=at(s+.35*scale);
-            const len=Math.hypot(c-a,d-b),u=(c-a)/len,v=(d-b)/len;
             const prev=glyphs.at(-1);
-            if(len<.65*scale)break;
-            if(prev){
-              const dot=u*prev.u+v*prev.v;
-              if(dot<.8)break;
+            // Leave space between characters on opposite sides of a corner.
+            for(let step=0;step<=(style===raised?6:0);step++){
+              if(step)extra+=.25*scale;
+              if((row.width+1)*scale+extra>length)break;
+              const s=start+g.x*scale+extra,[X,Y]=at(s);
+              const [a,b]=at(s-.35*scale),[c,d]=at(s+.35*scale);
+              const len=Math.hypot(c-a,d-b),u=(c-a)/len,v=(d-b)/len;
+              if(len<.65*scale)continue;
+              const dot=prev?u*prev.u+v*prev.v:1;
+              if(dot<.8){
+                if(style===inset||Math.hypot(X-prev.X,Y-prev.Y)<1.75*scale)continue;
+                // Prefer a turn between words, keeping each number together.
+                if(g.x-prev.x-(g.w+prev.w)/2<.9&&g.ch!=='×'&&prev.ch!=='×')bend+=2;
+              }
               bend+=1-dot;
+              glyphs.push({...g,X,Y,u,v});
+              break;
             }
-            glyphs.push({...g,X,Y,u,v});
+            if(glyphs.at(-1)===prev)break;
           }
           if(glyphs.length!==row.glyphs.length)continue;
           const dir=glyphs[Math.floor(glyphs.length/2)].u;
           const score=scale*(.92+.075*dir-.055*bend);
           if(score<=best.score)continue;
-          if(!glyphs.every(g=>clear(g,rings,(g.ch==='m'?.8:.75)*scale)))continue;
+          // Opposite sides of a concave rim can approach each other.
+          if(style===raised&&glyphs.some((g,i)=>glyphs.some((p,j)=>
+            j>i+1&&(g.X-p.X)**2+(g.Y-p.Y)**2<(1.55*scale)**2)))continue;
+          if(!glyphs.every(g=>clear(g,rings,(g.ch==='m' ? .8 : .75)*scale+(style===raised ? .08*mm : 0))))continue;
           best={glyphs,scale,score};
         }
       }
+      if(compact)break;
     }
     return best;
   }
@@ -165,7 +183,7 @@ window.PrintLabels=(()=>{
     return inside;
   }
 
-  function make({outer,holes},piece,letter,title=''){
+  function make({outer,holes},piece,letter,title='',mode='raised',onShort){
     const rings=[outer,...holes].map(r=>r.map(p=>[p.X,p.Y]));
     const spot=PrintShapes.labelPoint(rings);
     const format=n=>String(+n.toFixed(n<1?2:1));
@@ -184,15 +202,27 @@ window.PrintLabels=(()=>{
         layouts.push([...split,size],[...split,...stacked]);
       }
     }else layouts.push(stacked);
-    let best={score:0};
-    for(const rows of layouts){
-      const lines=rows.map(s=>line(s,.4));
-      for(const vertical of [false,true]){
-        const trial=straight(rings,spot,lines,vertical);
-        if(trial.score>best.score)best=trial;
+    const style=mode==='raised'?raised:inset;
+    function fit(choices,around){
+      let best={score:0};
+      for(const rows of choices){
+        const lines=rows.map(s=>line(s,style===raised ? .53 : .4));
+        for(const vertical of [false,true]){
+          const trial=straight(rings,spot,lines,vertical,style);
+          if(trial.score>best.score)best=trial;
+        }
       }
+      return rim(outer,rings,around,best,style);
     }
-    const {glyphs,scale}=rim(outer,rings,line(text,.54),best);
+    let layout=fit(layouts,text);
+    if(!layout.glyphs){
+      layout=fit([[size],stacked],size);
+      if(!layout.glyphs&&name)layout=fit([[name,letter],[name+' '+letter]],name+' '+letter);
+      if(!layout.glyphs)layout=fit([[letter]],letter);
+      onShort?.(letter,!!layout.glyphs);
+      if(!layout.glyphs)return [];
+    }
+    const {glyphs,scale}=layout;
     const C=ClipperLib,offset=new C.ClipperOffset(2,.008*scale);
     for(const {ch,w,X,Y,u,v} of glyphs){
       for(const stroke of strokes[ch]){
@@ -204,7 +234,7 @@ window.PrintLabels=(()=>{
       }
     }
     const tree=new C.PolyTree();
-    offset.Execute(tree,scale*stroke/2);
+    offset.Execute(tree,(style.stroke??scale*.2)/2);
     return C.JS.PolyTreeToExPolygons(tree);
   }
   return {make};

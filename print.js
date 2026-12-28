@@ -593,7 +593,11 @@
       exporter??=Promise.all(['vendor/earcut.min.js','vendor/fflate.min.js','print-labels.js'].map(load));
       await exporter;
       if(!dialog.open||stlPlan!==current)return;
-      PrintStl.download(current);
+      const {short,missing}=PrintStl.download(current);
+      if(short.length||missing.length)reportStencil([
+        short.length&&'Shortened labels on '+short.join(', '),
+        missing.length&&'Too small to label '+missing.join(', ')
+      ].filter(Boolean).join(' · '));
     }catch(error){
       exporter=null;
       reportStencil('Could not export the stencil. Check the size or try a different allowance.');

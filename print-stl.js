@@ -86,7 +86,7 @@ window.PrintStl=(()=>{
       .map(ring=>'M'+ring.map(({X,Y})=>[X/1e6,piece.height-Y/1e6]).join('L')+'Z').join('');
   }
 
-  function mesh(piece,thickness,outline,letter,labels='raised',title=''){
+  function mesh(piece,thickness,outline,letter,labels='raised',title='',onShort){
     const faces=[];
     const point=({X,Y},z)=>[Math.fround(X*25.4e-6),Math.fround(Y*25.4e-6),z];
     function walls({outer,holes},low,high){
@@ -134,7 +134,7 @@ window.PrintStl=(()=>{
     for(const shell of footprint(piece,outline)){
       walls(shell,0,thickness);
       cap(shell,0);
-      const text=letter&&labels!=='off'?PrintLabels.make(shell,piece,letter,title):[];
+      const text=letter&&labels!=='off'?PrintLabels.make(shell,piece,letter,title,labels,onShort):[];
       // Share the glyph edges with the top face. Reversing the wall height
       // cuts the letters into the surface while leaving a solid floor.
       const z=labels==='inset'?thickness-Math.min(.4,thickness/2):thickness+.4;
@@ -167,10 +167,11 @@ window.PrintStl=(()=>{
   function download({pieces,first,thickness,outline,labels,title=document.title}){
     const name=document.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
     const base=name+'-'+(outline?'outline':'solid');
-    const files={};
+    const files={},short=[],missing=[];
+    const onShort=(letter,marked)=>(marked?short:missing).push(letter);
     pieces.forEach((piece,i)=>{
       const letter=PrintLayout.letter(first+i),key=base+'-'+letter+'.stl';
-      files[key]=new Uint8Array(mesh(piece,thickness,outline,letter,labels,title));
+      files[key]=new Uint8Array(mesh(piece,thickness,outline,letter,labels,title,onShort));
     });
     const zip=pieces.length>1;
     const data=zip?fflate.zipSync(files,{level:1}):Object.values(files)[0];
@@ -179,6 +180,7 @@ window.PrintStl=(()=>{
     link.href=URL.createObjectURL(new Blob([data],{type:zip?'application/zip':'model/stl'}));
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    return {short,missing};
   }
   return {mesh,download,preview};
 })();
