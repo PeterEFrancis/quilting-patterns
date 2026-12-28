@@ -63,7 +63,10 @@ window.PrintGuide=(()=>{
     const cx=area.x+area.w/2,cy=area.y+area.h/2;
     const full=repeat&&repeat.every(p=>codes.has(p.key));
     let box,caption='Sample section';
-    if(full){
+    if(pattern?.guideKinds===codes.size){
+      box={x:cx,y:cy,w:0,h:0,wholePatch:true};
+      caption='One supertile';
+    }else if(full){
       const unitBox=unit(pattern,repeat),{w,h}=unitBox;
       caption=unitBox.caption;
       const align=(axis,size,center)=>{
@@ -92,10 +95,10 @@ window.PrintGuide=(()=>{
         if(x<0||x>=round(box.w)||y<0||y>=round(box.h))return;
       }
       const tile={code,rings,tx,ty,color,left,right,top,bottom};
-      if(full||touches(tile,box))tiles.push(tile);
+      if(full||box.wholePatch||touches(tile,box))tiles.push(tile);
     }
     scan(box,collect);
-    if(!full)tiles=compact(tiles,box);
+    if(!full&&!box.wholePatch)tiles=compact(tiles,box);
     const x=Math.min(...tiles.map(t=>t.left)),y=Math.min(...tiles.map(t=>t.top));
     const w=Math.max(...tiles.map(t=>t.right))-x,h=Math.max(...tiles.map(t=>t.bottom))-y;
     const scale=Math.min((width-.24)/w,(height-.24)/h);

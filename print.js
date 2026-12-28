@@ -92,7 +92,7 @@
   // Collect one template per shape in the full selection. When lettering a
   // sheet, visit every copy using the same keys, regardless of page order.
   let repeat;
-  function shapesIn({x,y,w,h},mark){
+  function shapesIn({x,y,w,h,wholePatch},mark){
     const pattern=source.pattern,found=new Map();
     if(pattern?.build){
       if(!repeat){
@@ -111,11 +111,11 @@
       }
     }else if(pattern?.visit){
       pattern.visit(x,y,x+w,y+h,(points,g,id,kind,size=kind)=>{
-        if(mark)return mark(kind,[points],0,0,source.pieceColor(g,id,size));
+        if(mark)return mark(kind,[points],0,0,source.pieceColor(g,id,size,points));
         if(found.has(kind))return;
         const p=shape(points);
         if(intersects(p,x,y,x+w,y+h))found.set(kind,p);
-      });
+      },wholePatch);
     }else{
       const oriented=new Map();
       HatGeometry.visit(x,y,x+w,y+h,(a,b,c,d,u,v,type)=>{
@@ -509,7 +509,8 @@
       }
       if(guide.checked){
         const {svg,caption}=PrintGuide.make(source.pattern,repeat,selected,area,shapesIn,plan.bw,plan.bh);
-        sheet(svg,'Assembly guide · '+caption,'Match each letter to its tracing template. Guide shown for placement only.');
+        sheet(svg,'Assembly guide · '+caption,source.pattern?.guideNote||
+          'Match each letter to its tracing template. Guide shown for placement only.');
       }
       for(const svg of pages)
         sheet(svg,'Tracing templates · '+dimensions+' design',plan.templateNote);

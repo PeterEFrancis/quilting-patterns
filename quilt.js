@@ -1,5 +1,6 @@
 'use strict';
 function quilt(pattern, fabric=pattern.fabric){
+document.head.insertAdjacentHTML('beforeend','<link rel="icon" type="image/svg+xml" href="favicon.svg">');
 document.body.insertAdjacentHTML('afterbegin',`<canvas id="field" aria-label="${document.title}. Drag to pan and scroll or pinch to zoom."></canvas>
 <section class="panel" id="settings">
   <header>
@@ -11,12 +12,14 @@ document.body.insertAdjacentHTML('afterbegin',`<canvas id="field" aria-label="${
     <label class="row"><span>Color by</span><span class="select" data-icon="down">
       <select id="mode">
         <option value="type">Pattern</option>
-        ${pattern.visit?`<option value="shape">${pattern.fractal?'Size':'Shape'}</option>`:'<option value="repeat">Repeat</option>'}
+        ${pattern.orientation?'<option value="angle">Orientation</option>':''}
+        ${pattern.visit?`<option value="shape">${pattern.shapeMode||(pattern.fractal?'Size':'Shape')}</option>`:'<option value="repeat">Repeat</option>'}
         <option value="random">Random</option><option value="single">Solid color</option>
       </select>
     </span></label>
     <label class="row"><span>Palette</span><span class="select" data-icon="down"><select id="palette"></select></span></label>
     <div id="swatches"></div>
+    ${pattern.orientation?'<div id="angleLabels" hidden></div>':''}
     <div class="buttons">
       <button id="shuffle" data-icon="shuffle" title="Shuffle the colors">Shuffle</button>
       <button id="reset" data-icon="reset" title="Restore this palette and its outlines">Reset</button>
@@ -80,19 +83,25 @@ const palettes={
 const mode=$('mode'),palette=$('palette'),edges=$('edges'),ink=$('ink');
 const labels={
   type:pattern.labels,shape:pattern.shapeLabels||['Thick rhomb','Thin rhomb'],
+  angle:['0°','72°','144°','216°','288°'],
   repeat:['Even repeats','Odd repeats'],
   random:['Color 1','Color 2','Color 3','Color 4','Color 5'],single:['All pieces']
 };
 let colors=[];
+const angleColors=new Map();
+if(pattern.orientation)$('angleLabels').innerHTML=labels.angle.map(a=>`<span>${a}</span>`).join('');
 for(const name in palettes) palette.add(new Option(name,name));
 function swatches(){
+  angleColors.clear();
+  if(pattern.orientation)$('angleLabels').hidden=mode.value!=='angle';
   $('swatches').replaceChildren(...labels[mode.value].map((label,i)=>{
     const input=document.createElement('input');
     input.type='color';
+    if(mode.value==='angle')label+=' clockwise from right, along the longer leg';
     input.title=label;
     input.setAttribute('aria-label',label);
     input.value=colors[i];
-    input.oninput=()=>{colors[i]=input.value; drawSoon()};
+    input.oninput=()=>{colors[i]=input.value; angleColors.clear(); drawSoon()};
     return input;
   }));
   $('shuffle').disabled=mode.value==='single';
@@ -140,7 +149,7 @@ pattern.build?.((points,group)=>pieces.push({path:polygon(points),group}));
 function visit(left,top,right,bottom,emit){
   if(pattern.visit){
     pattern.visit(left,top,right,bottom,(points,group,id,shape,size=shape)=>
-      emit(polygon(points),group,id,0,0,size));
+      emit(polygon(points),group,id,0,0,size,points));
     return;
   }
   for(let j=Math.floor(top/H)-1;j<=Math.floor(bottom/H)+1;j++){
@@ -153,9 +162,10 @@ function visit(left,top,right,bottom,emit){
     }
   }
 }
-function colorIndex(group,id,other){
+function colorIndex(group,id,other,points){
   switch(mode.value){
     case 'type':return group;
+    case 'angle':return ((pattern.orientation(points)/(2*Math.PI)+1)%1)*labels.angle.length;
     case 'single':return 0;
     case 'random':{
       let h=0;
@@ -165,8 +175,19 @@ function colorIndex(group,id,other){
     default:return other;
   }
 }
-function pieceColor(group,id,other){
-  return painted.get(id)||colors[colorIndex(group,id,other)];
+function pieceColor(group,id,other,points){
+  if(painted.has(id))return painted.get(id);
+  const index=colorIndex(group,id,other,points);
+  if(mode.value!=='angle')return colors[index];
+  // Blend adjacent palette stops around the circle, including the last-to-first seam.
+  const key=Math.round(index*1e6);
+  if(!angleColors.has(key)){
+    const i=Math.floor(index),t=index-i;
+    const a=parseInt(colors[i].slice(1),16),b=parseInt(colors[(i+1)%labels.angle.length].slice(1),16);
+    const rgb=[16,8,0].map(s=>Math.round((a>>s&255)*(1-t)+(b>>s&255)*t));
+    angleColors.set(key,'#'+rgb.map(c=>c.toString(16).padStart(2,'0')).join(''));
+  }
+  return angleColors.get(key);
 }
 function drawSoon(){
   if(!frame) frame=requestAnimationFrame(draw);
@@ -176,9 +197,9 @@ function render(c,x0,y0,sx,sy,pixelRatio,z){
   c.lineJoin='round';
   c.strokeStyle=ink.value;
   c.lineWidth=edges.checked?Math.min(2,Math.sqrt(z)*.85)*pixelRatio/sx:1.3/sx;
-  visit(x0-ox/sx,y0-oy/sy,x0+ox/sx,y0+oy/sy,(path,g,id,x,y,other)=>{
+  visit(x0-ox/sx,y0-oy/sy,x0+ox/sx,y0+oy/sy,(path,g,id,x,y,other,points)=>{
     c.setTransform(sx,0,0,sy,ox+(x-x0)*sx,oy+(y-y0)*sy);
-    c.fillStyle=pieceColor(g,id,other);
+    c.fillStyle=pieceColor(g,id,other,points);
     if(!edges.checked)c.strokeStyle=c.fillStyle;
     c.fill(path);
     c.stroke(path);
@@ -270,8 +291,11 @@ $('paint').onclick=()=>setTool(true);
 function tileAt(px,py){
   const x=cx+(px-width/2)/(base*zoom),y=cy+(py-height/2)/(base*zoom);
   let tile;
-  visit(x,y,x,y,(path,g,id,tx,ty,other)=>{
-    if(ctx.isPointInPath(path,x-tx,y-ty))tile={id,index:colorIndex(g,id,other)};
+  visit(x,y,x,y,(path,g,id,tx,ty,other,points)=>{
+    if(ctx.isPointInPath(path,x-tx,y-ty)){
+      const index=colorIndex(g,id,other,points);
+      tile={id,index:mode.value==='angle'?Math.round(index)%labels.angle.length:index};
+    }
   });
   return tile;
 }
