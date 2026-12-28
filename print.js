@@ -21,7 +21,19 @@
       <div id="printMain">
         <div id="printArea">
           <div class="printRow"><h3>Print area</h3><button class="printLink" id="printFull">Full view</button></div>
-          <p>Drag to select an area. Adjust the corners or move the selection by its center.</p>
+          <div class="printRow" id="printTools">
+            <div role="group" aria-label="Drag tool">
+              <button id="printSelect" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="3 4"/></svg>Select</button>
+              <button id="printPan" aria-pressed="false">${$('pan').querySelector('svg').outerHTML}Pan</button>
+            </div>
+            <div role="group" aria-label="Pattern zoom">
+              <button id="printOut" aria-label="Zoom pattern out" title="Zoom out">${$('out').innerHTML}</button>
+              <output id="printZoom"></output>
+              <button id="printIn" aria-label="Zoom pattern in" title="Zoom in">${$('in').innerHTML}</button>
+              <button id="printHome" aria-label="Reset pattern view" title="Reset pattern view">${$('home').innerHTML}</button>
+            </div>
+          </div>
+          <p id="printDragHint"></p>
           <div id="printCrop">
             <canvas id="printImage"></canvas>
             <div id="printMask"><div id="printRect"></div></div>
@@ -73,7 +85,7 @@
   const widthInput=$('printWidth'),heightInput=$('printHeight');
   const design=$('printDesign'),templates=$('printTemplates'),go=$('printNow');
   const allowance=$('printAllowance'),seamWidth=$('printSeam');
-  let view,rect,area,drag,scale,fit=true,selected=[],plan;
+  let view,original,rect,area,drag,scale,fit=true,selected=[],plan;
   const fixed=n=>String(+n.toFixed(3));
 
   // Collect whole shapes that touch the interior of the crop. A repeated
@@ -216,34 +228,112 @@
   }
   function full(){
     rect={l:0,t:0,r:1,b:1};
+    setPan(false);
     fit=true;box();select();
   }
   function sizeCrop(){
     const ratio=view.width/view.height;
-    const maxH=innerWidth<=740 ? innerHeight*.43 : Math.max(185,innerHeight*.94-371);
+    const maxH=innerWidth<=740 ? innerHeight*.43 : Math.max(185,innerHeight*.94-419);
     crop.style.width=Math.min(crop.parentElement.clientWidth-44,ratio*maxH)+'px';
     crop.style.aspectRatio=String(ratio);
   }
   const clamp=(n,max=1)=>Math.max(0,Math.min(max,n));
+  const fingers=new Map();
+  let frame=0,panning=false;
+  function setPan(on){
+    panning=on;
+    crop.classList.toggle('panning',on);
+    $('printPan').setAttribute('aria-pressed',on);
+    $('printSelect').setAttribute('aria-pressed',!on);
+    $('printDragHint').textContent=on?
+      'Drag the pattern under the fixed selection. Scroll or pinch to zoom.':
+      'Drag to select. Use the corners to resize or the center to move the selection.';
+  }
+  function updateZoom(){
+    $('printZoom').value=Number((100*view.s/original.s).toFixed(1))+'%';
+    $('printOut').disabled=view.s<=view.minS;
+    $('printIn').disabled=view.s>=view.maxS;
+  }
+  function drawView(){
+    frame=0;
+    const {cx,cy,s,width}=view;
+    source.preview(image.getContext('2d'),cx,cy,s*image.width/width,s);
+    updateZoom();
+    if(!fingers.size)select();
+  }
+  function refresh(){
+    if(!frame)frame=requestAnimationFrame(drawView);
+  }
+  // The crop stays in screen coordinates. Anchor the same pattern point under
+  // the cursor (or pinch midpoint) as the independent print view moves.
+  function navigate(factor,[x,y]=[(rect.l+rect.r)/2,(rect.t+rect.b)/2],[u,v]=[x,y]){
+    if(drag)return;
+    if(!panning)setPan(true);
+    const {s,width,height,limit}=view;
+    const next=Math.max(view.minS,Math.min(view.maxS,s*factor));
+    const bound=n=>Math.max(-limit,Math.min(limit,n));
+    view.cx=bound(view.cx+width*((x-.5)/s-(u-.5)/next));
+    view.cy=bound(view.cy+height*((y-.5)/s-(v-.5)/next));
+    if(!fit)scale*=next/s;
+    view.s=next;
+    refresh();
+  }
+  $('printSelect').onclick=()=>setPan(false);
+  $('printPan').onclick=()=>setPan(true);
+  $('printOut').onclick=()=>navigate(.8);
+  $('printIn').onclick=()=>navigate(1.25);
+  $('printHome').onclick=()=>{
+    if(!fit)scale*=original.s/view.s;
+    view={...original};
+    refresh();
+  };
   function pointer(e){
     const b=crop.getBoundingClientRect();
-    return [clamp((e.clientX-b.left)/b.width),clamp((e.clientY-b.top)/b.height)];
+    return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height];
+  }
+  crop.addEventListener('wheel',e=>{
+    e.preventDefault();
+    navigate(Math.exp(-e.deltaY*(e.deltaMode?16:1)*(e.ctrlKey ? .01 : .002)),pointer(e));
+  },{passive:false});
+  let lastScale;
+  crop.addEventListener('gesturestart',e=>{e.preventDefault();lastScale=1});
+  crop.addEventListener('gesturechange',e=>{
+    e.preventDefault();
+    if(fingers.size<2)navigate(e.scale/lastScale,pointer(e));
+    lastScale=e.scale;
+  });
+  function gesture(){
+    const [[x,y],[u,v]=[x,y]]=fingers.values();
+    return {center:[(x+u)/2,(y+v)/2],distance:Math.hypot((x-u)*view.width,(y-v)*view.height)};
   }
   crop.onpointerdown=e=>{
-    if(drag || e.button!==0)return;
+    if(e.button!==0 || fingers.size>=2)return;
     e.preventDefault();
+    crop.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,pointer(e));
+    if(fingers.size===2){
+      if(drag){rect=drag.start;drag=null;box()}
+      setPan(true);
+    }
+    if(panning){crop.classList.add('grabbing');return}
     const key=e.target.closest('[data-handle]')?.dataset.handle;
-    let [x,y]=pointer(e);
+    let [x,y]=fingers.get(e.pointerId);
     if(key && key!=='move'){
       x=key.includes('w')?rect.r:rect.l;
       y=key.includes('n')?rect.b:rect.t;
     }
-    drag={x,y,id:e.pointerId,start:rect,move:key==='move'};
-    crop.setPointerCapture(e.pointerId);
+    drag={x,y,start:rect,move:key==='move',fresh:!key};
   };
   crop.onpointermove=e=>{
-    if(e.pointerId!==drag?.id)return;
-    const [u,v]=pointer(e),{x,y,start,move}=drag;
+    if(!fingers.has(e.pointerId))return;
+    const before=gesture(),point=pointer(e);
+    fingers.set(e.pointerId,point);
+    if(!drag){
+      const after=gesture();
+      navigate(before.distance?after.distance/before.distance:1,before.center,after.center);
+      return;
+    }
+    const u=clamp(point[0]),v=clamp(point[1]),{x,y,start,move}=drag;
     if(move){
       const w=start.r-start.l,h=start.b-start.t;
       const l=clamp(start.l+u-x,1-w),t=clamp(start.t+v-y,1-h);
@@ -251,9 +341,12 @@
     }else rect={l:Math.min(x,u),t:Math.min(y,v),r:Math.max(x,u),b:Math.max(y,v)};
     box();
   };
-  crop.onpointerup=crop.onpointercancel=e=>{
-    if(e.pointerId!==drag?.id)return;
+  crop.onpointerup=crop.onpointercancel=crop.onlostpointercapture=e=>{
+    if(!fingers.delete(e.pointerId) || fingers.size)return;
+    crop.classList.remove('grabbing');
+    if(!drag){refresh();return}
     if(e.type==='pointercancel'||(rect.r-rect.l)*crop.clientWidth<6||(rect.b-rect.t)*crop.clientHeight<6)rect=drag.start;
+    else if(drag.fresh && rect!==drag.start)setPan(true);
     drag=null;box();select();
   };
   for(const input of [widthInput,heightInput])input.oninput=()=>{
@@ -265,7 +358,9 @@
   function open(){
     if(dialog.open)return;
     const canvas=$('field');
-    view=source.view();
+    original=source.view();
+    view={...original};
+    updateZoom();
     image.width=canvas.width;image.height=canvas.height;
     image.getContext('2d').drawImage(canvas,0,0);
     dialog.showModal();
@@ -273,7 +368,11 @@
   }
   $('printOpen').onclick=open;
   $('printClose').onclick=$('printCancel').onclick=()=>dialog.close();
-  dialog.onclose=()=>{drag=null;image.width=1};
+  dialog.onclose=()=>{
+    cancelAnimationFrame(frame);frame=0;
+    fingers.clear();crop.classList.remove('grabbing');
+    drag=null;image.width=1;
+  };
   window.addEventListener('resize',()=>{if(dialog.open){sizeCrop();box()}});
   window.addEventListener('keydown',e=>{
     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='p'){
@@ -308,7 +407,7 @@
       const sw=(rect.r-rect.l)*image.width/cols,sh=(rect.b-rect.t)*image.height/rows;
       context.drawImage(image,rect.l*image.width+col*sw,rect.t*image.height+row*sh,sw,sh,0,0,out.width,out.height);
     }else{
-      source.render(context,area.x+(col+.5)*dw,area.y+(row+.5)*dh,240*plan.designScale);
+      source.render(context,area.x+(col+.5)*dw,area.y+(row+.5)*dh,240*plan.designScale,view.s);
     }
     const img=new Image();
     img.style.width=pw+'in';img.style.height=ph+'in';
@@ -323,6 +422,8 @@
   }
   window.addEventListener('afterprint',cleanup);
   go.onclick=async()=>{
+    if(fingers.size)return;
+    if(frame){cancelAnimationFrame(frame);drawView()}
     if(!plan||go.disabled)return;
     go.disabled=true;
     const {paper,landscape,cols,rows,pages,imageOnly}=plan;

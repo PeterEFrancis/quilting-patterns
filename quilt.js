@@ -164,11 +164,11 @@ function colorIndex(group,id,other){
 function drawSoon(){
   if(!frame) frame=requestAnimationFrame(draw);
 }
-function render(c,x0,y0,sx,sy,pixelRatio=dpr){
+function render(c,x0,y0,sx,sy,pixelRatio,z){
   const ox=c.canvas.width/2,oy=c.canvas.height/2;
   c.lineJoin='round';
   c.strokeStyle=ink.value;
-  c.lineWidth=edges.checked?Math.min(2,Math.sqrt(zoom)*.85)*pixelRatio/sx:1.3/sx;
+  c.lineWidth=edges.checked?Math.min(2,Math.sqrt(z)*.85)*pixelRatio/sx:1.3/sx;
   visit(x0-ox/sx,y0-oy/sy,x0+ox/sx,y0+oy/sy,(path,g,id,x,y,other)=>{
     c.setTransform(sx,0,0,sy,ox+(x-x0)*sx,oy+(y-y0)*sy);
     c.fillStyle=painted.get(id)||colors[colorIndex(g,id,other)];
@@ -178,22 +178,25 @@ function render(c,x0,y0,sx,sy,pixelRatio=dpr){
   });
   c.resetTransform();
 }
-function draw(){
-  frame=0;
-  highlight();
-  const s=base*zoom*dpr;
+function preview(ctx,cx,cy,s,viewScale){
+  const canvas=ctx.canvas,z=viewScale/base,ratio=s/viewScale;
   ctx.fillStyle=colors[0];
   ctx.fillRect(0,0,canvas.width,canvas.height);
   // Rasterize one repeat for dense views without individual color overrides.
-  if(pieces.length && zoom<.32 && !painted.size && !['random','repeat'].includes(mode.value)){
+  if(pieces.length && z<.32 && !painted.size && !['random','repeat'].includes(mode.value)){
     const tile=document.createElement('canvas');
     tile.width=Math.ceil(W*s);tile.height=Math.ceil(H*s);
-    render(tile.getContext('2d'),W/2,H/2,tile.width/W,tile.height/H);
+    render(tile.getContext('2d'),W/2,H/2,tile.width/W,tile.height/H,ratio,z);
     const fill=ctx.createPattern(tile,'repeat');
     fill.setTransform(new DOMMatrix([W*s/tile.width,0,0,H*s/tile.height,canvas.width/2-cx*s,canvas.height/2-cy*s]));
     ctx.fillStyle=fill;
     ctx.fillRect(0,0,canvas.width,canvas.height);
-  }else render(ctx,cx,cy,s,s);
+  }else render(ctx,cx,cy,s,s,ratio,z);
+}
+function draw(){
+  frame=0;
+  highlight();
+  preview(ctx,cx,cy,base*zoom*dpr,base*zoom);
   $('level').value=Math.round(zoom*100)+'%';
   $('out').disabled=zoom<=minZoom;
   $('in').disabled=zoom>=16;
@@ -356,9 +359,9 @@ window.onresize=resize;
 resize();
 loadPalette();
 window.quiltOutput={
-  pattern,
-  view:()=>({cx,cy,s:base*zoom,width,height}),
-  render:(c,x,y,scale)=>render(c,x,y,scale,scale,scale/(base*zoom))
+  pattern,preview,
+  view:()=>({cx,cy,s:base*zoom,width,height,minS:base*minZoom,maxS:base*16,limit:1e5}),
+  render:(c,x,y,scale,s=base*zoom)=>render(c,x,y,scale,scale,scale/s,s/base)
 };
 const printUI=document.createElement('script');
 printUI.src='print.js';

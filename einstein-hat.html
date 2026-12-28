@@ -403,7 +403,13 @@ function drawSoon(){
 function draw(){
   frame=0;
   highlight();
-  const s=base*zoom,scale=s*dpr;
+  preview(ctx,cx,cy,base*zoom*dpr);
+  $('level').value=(zoom<.1?Math.round(zoom*1000)/10:Math.round(zoom*100))+'%';
+  $('out').disabled=zoom<=.01;
+  $('in').disabled=zoom>=16;
+}
+function preview(ctx,cx,cy,scale,s=base*zoom){
+  const canvas=ctx.canvas;
   ctx.resetTransform();
   ctx.fillStyle=colors[0];
   ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -433,12 +439,12 @@ function draw(){
     ctx.drawImage(image,(x-cx)*scale+(canvas.width-size)/2,(y-cy)*scale+(canvas.height-size)/2,size,size);
     return true;
   }
-  render(ctx,cx,cy,scale,s,useCache && stamp);
-  if(grid.checked) drawGrid(scale,ctx,cx,cy,dpr);
-  if(kites.checked && scale>1) drawKites(scale,ctx,cx,cy,dpr);
-  $('level').value=(zoom<.1?Math.round(zoom*1000)/10:Math.round(zoom*100))+'%';
-  $('out').disabled=zoom<=.01;
-  $('in').disabled=zoom>=16;
+  renderView(ctx,cx,cy,scale,s,useCache && stamp);
+}
+function renderView(c,x,y,scale,s=base*zoom,stamp){
+  render(c,x,y,scale,s,stamp);
+  if(grid.checked) drawGrid(scale,c,x,y,scale/s);
+  if(kites.checked && s*dpr>1) drawKites(scale,c,x,y,scale/s);
 }
 // Join each hexagon center to its six edge midpoints. Adjacent rows
 // supply the bottom half of each hexagon, so each edge is drawn once.
@@ -688,13 +694,8 @@ window.onresize=resize;
 resize();
 loadPalette();
 window.quiltOutput={
-  view:()=>({cx,cy,s:base*zoom,width,height}),
-  render(c,x,y,scale){
-    const s=base*zoom;
-    render(c,x,y,scale,s);
-    if(grid.checked) drawGrid(scale,c,x,y,scale/s);
-    if(kites.checked && s*dpr>1) drawKites(scale,c,x,y,scale/s);
-  }
+  view:()=>({cx,cy,s:base*zoom,width,height,minS:base*.01,maxS:base*16,limit:1e6}),
+  render:renderView,preview
 };
 </script>
 <script src="print.js"></script>

@@ -14,7 +14,17 @@
 #printOptions p{font-size:13px;line-height:1.45;color:#53617a;margin:5px 0 12px}
 .printRow{justify-content:space-between}
 #printOptions .printLink{color:var(--blue);font-size:13px;padding:0 6px}
+#printTools{margin:4px 0 8px;flex-wrap:wrap;gap:6px}
+#printTools>div{display:flex;align-items:center;background:white;border:1px solid var(--line);border-radius:10px;padding:3px}
+#printTools button{font-size:13px;border-radius:7px;height:31px;min-width:31px}
+#printTools button[aria-pressed]{padding:0 12px;gap:6px}
+#printTools button[aria-pressed=true]{color:white;background:var(--blue)}
+#printZoom{min-width:56px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+#printHome{margin-left:4px}
 #printCrop{position:relative;margin:0 auto;touch-action:none;cursor:crosshair;isolation:isolate}
+#printCrop.panning{cursor:grab}
+#printCrop.panning i{display:none}
+#printCrop.grabbing{cursor:grabbing}
 #printImage{display:block;position:static;cursor:inherit;touch-action:none;width:100%;height:100%}
 #printMask{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #printRect{position:absolute;border:2px solid #fff;outline:2px solid var(--blue);box-shadow:0 0 0 100vmax #101a35aa,inset 0 0 0 2px var(--blue)}
@@ -60,6 +70,13 @@
   #printOpen{padding:0;width:42px}
   #printOpen span{display:none}
   #printFoot button{padding:0 10px}
+}
+@media(max-width:900px){
+  #printOptions #printDragHint{min-height:2.9em}
+}
+@media(max-width:440px){
+  #printTools button[aria-pressed]{padding:0 8px}
+  #printTools button[aria-pressed] svg{display:none}
 }
 @media(max-width:335px){#printOpen{top:auto;bottom:70px}}
 @media print{
