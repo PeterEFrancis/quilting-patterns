@@ -34,12 +34,14 @@ button{border:none;background:none;padding:0}
 .choices button:hover,#toggleFilters:hover{border-color:#89a5df;color:#174ab0}
 .choices [aria-pressed=true],.choices [aria-pressed=true]:hover{color:white;background:#2458c6;border-color:#2458c6}
 #filterBar [aria-pressed=true] svg{color:white}
+#ratings{gap:5px}
 #ratings button{min-width:34px}
+#ratings button[data-level]:not([data-level=all]){padding-inline:6px}
 #ratings #guide,#reset{background:none;border:none;color:#2357b9;font-size:13px;font-weight:550}
 #ratings #guide:hover,#reset:hover{text-decoration:underline;text-underline-offset:3px}
 #ratingGuide{grid-column:1/-1;margin:3px 0 0 90px;max-width:660px;border-radius:10px;padding:12px 18px;background:#edf2fb;color:#344561;line-height:1.5;font-size:13px}
 #ratingGuide p{margin:0}
-#ratingGuide ol{margin:8px 0;padding-left:18px}
+#ratingGuide ol{margin:8px 0;padding-left:22px}
 #ratingGuide li::marker{font-weight:700;color:#2458c6}
 #results{display:flex;align-items:center;gap:15px;grid-area:3/2;min-height:34px}
 #matches{color:#52617b;font-variant-numeric:tabular-nums}
@@ -56,8 +58,8 @@ button{border:none;background:none;padding:0}
 .name svg{width:29px;height:29px;padding:6px;border-radius:50%;color:#2458c6;background:#edf3ff;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
 .skill{display:flex;align-items:center;gap:9px;margin:0 17px 13px;color:#54637b;font-size:13px;line-height:1.35}
-.rating{display:flex;align-items:center;gap:3px;color:#273955;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rating i{width:8px;height:11px;transform:skew(-15deg);background:#e1e7f0;border-radius:1.5px}
+.rating{display:flex;align-items:center;gap:2px;color:#273955;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rating i{width:4px;height:11px;transform:skew(-15deg);background:#e1e7f0;border-radius:1px}
 .rating i.on{background:#3464c1}
 .rating i:last-child{margin-right:5px}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin:auto 16px 16px}
@@ -65,7 +67,7 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
 @media(min-width:1000px) and (max-width:1190px){
   .choices button[data-tag]{padding-inline:7px;gap:4px;font-size:12px}
 }
-@media(max-width:940px){
+@media(max-width:1130px){
   #results{grid-area:auto/1/auto/-1}
   #sortLabel{margin-left:auto}
   #filterBar{padding-bottom:9px}
@@ -89,6 +91,8 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
   .filterRow>span{display:block;margin-bottom:7px}
   .choices{gap:6px}
   .choices button{padding:6px 9px}
+  #ratings{display:grid;grid-template-columns:auto repeat(5,1fr)}
+  #ratings #guide{grid-area:2/1;padding:0}
   #ratingGuide{margin:0}
 }
 @media(max-width:540px){
@@ -147,17 +151,27 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
           <button data-level="3">3</button>
           <button data-level="4">4</button>
           <button data-level="5">5</button>
+          <button data-level="6">6</button>
+          <button data-level="7">7</button>
+          <button data-level="8">8</button>
+          <button data-level="9">9</button>
+          <button data-level="10">10</button>
           <button id="guide" aria-expanded="false" aria-controls="ratingGuide">Rating guide</button>
         </div>
       </div>
       <div id="ratingGuide" hidden>
         <p>Each score reflects the hardest seam or join in the pieces shown. Repeating a step adds no difficulty.</p>
         <ol>
-          <li>Straight rows and strips</li>
-          <li>Basic triangles and angled seams</li>
-          <li>Matched points, partial seams or gentle curves</li>
-          <li>Y-seams, tight curves or intricate points</li>
-          <li>Complex insets or intersecting curves</li>
+          <li>Straight rows, strips or borders</li>
+          <li>Matching seams across blocks or strip sets</li>
+          <li>Clipped corners, half-square triangles or staggered strip ends</li>
+          <li>Flying geese, quarter-square triangles or points meeting at a center</li>
+          <li>Matching several angled seams or joining bias edges</li>
+          <li>Partial seams, miters, narrow points or gentle curves</li>
+          <li>Y-seams, set-in corners or matching curved bands</li>
+          <li>Sharp inset points, reversing curves or precise radial joins</li>
+          <li>Recessed corners, compound insets or precision star points</li>
+          <li>Interlocking insets, intersecting curves or sharp points on pieced arcs</li>
         </ol>
         <p>Squares count as rectangles. “One shape only” means a single template fits every piece, including rotated and flipped copies.</p>
       </div>
@@ -181,91 +195,91 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
   </div>
   <p id="empty" hidden>No matching patterns. Try another name or remove a filter.</p>
   <div class="gallery">
-    <a href="54-40-or-fight.html" data-tags="stars" data-difficulty="3" data-skill="Narrow triangle points">
+    <a href="54-40-or-fight.html" data-tags="stars" data-difficulty="6" data-skill="Narrow triangle points">
       <img src="previews/54-40-or-fight.png" alt="">
       <span class="name">54-40 or Fight<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="accordion-folds.html" data-tags="geometric illusions triangle one" data-difficulty="2" data-skill="Equilateral triangle rows">
+    <a href="accordion-folds.html" data-tags="geometric illusions triangle one" data-difficulty="4" data-skill="Equilateral triangle rows">
       <img src="previews/accordion-folds.png" alt="">
       <span class="name">Accordion Folds<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="acorns.html" data-tags="picture curves" data-difficulty="4" data-skill="Curved cap junctions">
+    <a href="acorns.html" data-tags="picture curves" data-difficulty="8" data-skill="Curved cap junctions">
       <img src="previews/acorns.png" alt="">
       <span class="name">Acorns<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="ammann-beenker.html" data-tags="geometric aperiodic stars diamonds" data-difficulty="4" data-skill="Eight-way diamond joins">
+    <a href="ammann-beenker.html" data-tags="geometric aperiodic stars diamonds" data-difficulty="8" data-skill="Eight-way diamond joins">
       <img src="previews/ammann-beenker.png" alt="">
       <span class="name">Ammann–Beenker<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="apple-core.html" data-tags="one curves classics" data-difficulty="4" data-skill="Reversing curves">
+    <a href="apple-core.html" data-tags="one curves classics" data-difficulty="8" data-skill="Reversing curves">
       <img src="previews/apple-core.png" alt="">
       <span class="name">Apple Core<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="argyle.html" data-tags="geometric diamonds strips" data-difficulty="3" data-skill="Narrow bias strips">
+    <a href="argyle.html" data-tags="geometric diamonds strips" data-difficulty="6" data-skill="Narrow bias strips">
       <img src="previews/argyle.png" alt="">
       <span class="name">Argyle<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="asanoha.html" data-tags="geometric triangle one stars" data-difficulty="4" data-skill="Matching acute points">
+    <a href="asanoha.html" data-tags="geometric triangle one stars" data-difficulty="8" data-skill="Matching acute points">
       <img src="previews/asanoha.png" alt="">
       <span class="name">Asanoha<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="attic-windows.html" data-tags="illusions" data-difficulty="4" data-skill="Angled inset seams">
+    <a href="attic-windows.html" data-tags="illusions" data-difficulty="7" data-skill="Angled inset seams">
       <img src="previews/attic-windows.png" alt="">
       <span class="name">Attic Windows<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="bargello-waves.html" data-tags="illusions rect strips" data-difficulty="1" data-skill="Strip piecing">
+    <a href="bargello-waves.html" data-tags="illusions rect strips" data-difficulty="2" data-skill="Strip piecing">
       <img src="previews/bargello-waves.png" alt="">
       <span class="name">Bargello Waves<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="basalt-columns.html" data-tags="geometric diamonds illusions" data-difficulty="4" data-skill="Y-seams at diamond tips">
+    <a href="basalt-columns.html" data-tags="geometric diamonds illusions" data-difficulty="7" data-skill="Y-seams at diamond tips">
       <img src="previews/basalt-columns.png" alt="">
       <span class="name">Basalt Columns<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="basket.html" data-tags="classics" data-difficulty="3" data-skill="Matching triangle points">
+    <a href="basket.html" data-tags="classics" data-difficulty="5" data-skill="Matching triangle points">
       <img src="previews/basket.png" alt="">
       <span class="name">Basket<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="basket-twill.html" data-tags="geometric strips illusions rect" data-difficulty="2" data-skill="Staggered strip ends">
+    <a href="basket-twill.html" data-tags="geometric strips illusions rect" data-difficulty="3" data-skill="Staggered strip ends">
       <img src="previews/basket-twill.png" alt="">
       <span class="name">Basket Twill<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="bears-paw.html" data-tags="classics" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="bears-paw.html" data-tags="classics" data-difficulty="3" data-skill="Half-square triangles">
       <img src="previews/bears-paw.png" alt="">
       <span class="name">Bear’s Paw<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="bento-box.html" data-tags="classics strips rect" data-difficulty="1" data-skill="Straight strip seams">
+    <a href="bento-box.html" data-tags="classics strips rect" data-difficulty="2" data-skill="Straight strip seams">
       <img src="previews/bento-box.png" alt="">
       <span class="name">Bento Box<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="bias-waves.html" data-tags="geometric triangle" data-difficulty="3" data-skill="Varying triangle angles">
+    <a href="bias-waves.html" data-tags="geometric triangle" data-difficulty="6" data-skill="Varying triangle angles">
       <img src="previews/bias-waves.png" alt="">
       <span class="name">Bias Waves<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="birds-in-the-air.html" data-tags="classics triangle" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="birds-in-the-air.html" data-tags="classics triangle" data-difficulty="4" data-skill="Nested triangle points">
       <img src="previews/birds-in-the-air.png" alt="">
       <span class="name">Birds in the Air<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="blue-whales.html" data-tags="picture" data-difficulty="3" data-skill="Angled tail seams">
+    <a href="blue-whales.html" data-tags="picture" data-difficulty="5" data-skill="Angled tail seams">
       <img src="previews/blue-whales.png" alt="">
       <span class="name">Blue Whales<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="bow-tie.html" data-tags="classics" data-difficulty="2" data-skill="Clipped corners">
+    <a href="bow-tie.html" data-tags="classics" data-difficulty="3" data-skill="Clipped corners">
       <img src="previews/bow-tie.png" alt="">
       <span class="name">Bow Tie<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="broken-dishes.html" data-tags="classics triangle one" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="broken-dishes.html" data-tags="classics triangle one" data-difficulty="4" data-skill="Matching diagonal points">
       <img src="previews/broken-dishes.png" alt="">
       <span class="name">Broken Dishes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="bubble-bath.html" data-tags="geometric curves" data-difficulty="5" data-skill="Tangent circle insets">
+    <a href="bubble-bath.html" data-tags="geometric curves" data-difficulty="10" data-skill="Tangent circle insets">
       <img src="previews/bubble-bath.png" alt="">
       <span class="name">Bubble Bath<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="buckeye-beauty.html" data-tags="classics" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="buckeye-beauty.html" data-tags="classics" data-difficulty="3" data-skill="Half-square triangles">
       <img src="previews/buckeye-beauty.png" alt="">
       <span class="name">Buckeye Beauty<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="butterfly-mosaic.html" data-tags="geometric picture" data-difficulty="5" data-skill="Compound inset seams">
+    <a href="butterfly-mosaic.html" data-tags="geometric picture" data-difficulty="9" data-skill="Compound inset seams">
       <img src="previews/butterfly-mosaic.png" alt="">
       <span class="name">Butterfly Mosaic<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
@@ -273,11 +287,11 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/cafe-wall.png" alt="">
       <span class="name">Café Wall<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="cairo-pentagons.html" data-tags="geometric one" data-difficulty="4" data-skill="Angled Y-seams">
+    <a href="cairo-pentagons.html" data-tags="geometric one" data-difficulty="7" data-skill="Angled Y-seams">
       <img src="previews/cairo-pentagons.png" alt="">
       <span class="name">Cairo Pentagons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="camping-trailers.html" data-tags="picture" data-difficulty="2" data-skill="Clipped window corners">
+    <a href="camping-trailers.html" data-tags="picture" data-difficulty="3" data-skill="Clipped window corners">
       <img src="previews/camping-trailers.png" alt="">
       <span class="name">Camping Trailers<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
@@ -285,35 +299,35 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/cantor-loom.png" alt="">
       <span class="name">Cantor Loom<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="card-trick.html" data-tags="classics illusions" data-difficulty="3" data-skill="Matching triangle points">
+    <a href="card-trick.html" data-tags="classics illusions" data-difficulty="5" data-skill="Matching triangle points">
       <img src="previews/card-trick.png" alt="">
       <span class="name">Card Trick<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="carpenters-wheel.html" data-tags="stars diamonds" data-difficulty="4" data-skill="Diamond points and Y-seams">
+    <a href="carpenters-wheel.html" data-tags="stars diamonds" data-difficulty="8" data-skill="Diamond points and Y-seams">
       <img src="previews/carpenters-wheel.png" alt="">
       <span class="name">Carpenter’s Wheel<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="carrot-patch.html" data-tags="picture" data-difficulty="3" data-skill="Long tapering points">
+    <a href="carrot-patch.html" data-tags="picture" data-difficulty="6" data-skill="Long tapering points">
       <img src="previews/carrot-patch.png" alt="">
       <span class="name">Carrot Patch<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="cathedral-windows.html" data-tags="classics geometric curves" data-difficulty="4" data-skill="Pointed curved seams">
+    <a href="cathedral-windows.html" data-tags="classics geometric curves" data-difficulty="8" data-skill="Pointed curved seams">
       <img src="previews/cathedral-windows.png" alt="">
       <span class="name">Cathedral Windows<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="celtic-rings.html" data-tags="geometric curves" data-difficulty="5" data-skill="Interlocking arc insets">
+    <a href="celtic-rings.html" data-tags="geometric curves" data-difficulty="10" data-skill="Interlocking arc insets">
       <img src="previews/celtic-rings.png" alt="">
       <span class="name">Celtic Rings<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="centennial-star.html" data-tags="stars" data-difficulty="5" data-skill="Precision star points">
+    <a href="centennial-star.html" data-tags="stars" data-difficulty="9" data-skill="Precision star points">
       <img src="previews/centennial-star.png" alt="">
       <span class="name">Centennial Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="checkerboard-swell.html" data-tags="illusions" data-difficulty="3" data-skill="Angled seams">
+    <a href="checkerboard-swell.html" data-tags="illusions" data-difficulty="6" data-skill="Angled seams">
       <img src="previews/checkerboard-swell.png" alt="">
       <span class="name">Checkerboard Swell<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="chevron-pleats.html" data-tags="illusions" data-difficulty="3" data-skill="Angled seams">
+    <a href="chevron-pleats.html" data-tags="illusions" data-difficulty="5" data-skill="Angled seams">
       <img src="previews/chevron-pleats.png" alt="">
       <span class="name">Chevron Pleats<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
@@ -321,31 +335,31 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/chinese-coins.png" alt="">
       <span class="name">Chinese Coins<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="churn-dash.html" data-tags="classics" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="churn-dash.html" data-tags="classics" data-difficulty="3" data-skill="Half-square triangles">
       <img src="previews/churn-dash.png" alt="">
       <span class="name">Churn Dash<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="citrus-wheels.html" data-tags="picture curves" data-difficulty="5" data-skill="Segmented circular insets">
+    <a href="citrus-wheels.html" data-tags="picture curves" data-difficulty="9" data-skill="Segmented circular insets">
       <img src="previews/citrus-wheels.png" alt="">
       <span class="name">Citrus Wheels<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="clamshells.html" data-tags="one curves classics" data-difficulty="4" data-skill="Curves meeting at points">
+    <a href="clamshells.html" data-tags="one curves classics" data-difficulty="8" data-skill="Curves meeting at points">
       <img src="previews/clamshells.png" alt="">
       <span class="name">Clamshells<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="cleopatras-fan.html" data-tags="curves" data-difficulty="5" data-skill="Pieced arcs and sharp points">
+    <a href="cleopatras-fan.html" data-tags="curves" data-difficulty="10" data-skill="Pieced arcs and sharp points">
       <img src="previews/cleopatras-fan.png" alt="">
       <span class="name">Cleopatra’s Fan<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="coffee-break.html" data-tags="picture" data-difficulty="3" data-skill="Matched heart points">
+    <a href="coffee-break.html" data-tags="picture" data-difficulty="5" data-skill="Matched heart points">
       <img src="previews/coffee-break.png" alt="">
       <span class="name">Coffee Break<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="compass-roses.html" data-tags="geometric stars" data-difficulty="4" data-skill="Meeting eight rays">
+    <a href="compass-roses.html" data-tags="geometric stars" data-difficulty="8" data-skill="Meeting eight rays">
       <img src="previews/compass-roses.png" alt="">
       <span class="name">Compass Roses<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="cottontails.html" data-tags="picture" data-difficulty="3" data-skill="Narrow ear strips">
+    <a href="cottontails.html" data-tags="picture" data-difficulty="5" data-skill="Narrow ear strips">
       <img src="previews/cottontails.png" alt="">
       <span class="name">Cottontails<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
@@ -353,147 +367,147 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/courthouse-steps.png" alt="">
       <span class="name">Courthouse Steps<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="crescent-weave.html" data-tags="geometric curves" data-difficulty="5" data-skill="Narrow tapered arc seams">
+    <a href="crescent-weave.html" data-tags="geometric curves" data-difficulty="10" data-skill="Narrow tapered arc seams">
       <img src="previews/crescent-weave.png" alt="">
       <span class="name">Crescent Weave<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="cross-and-spur.html" data-tags="geometric" data-difficulty="5" data-skill="Set-in crosses">
+    <a href="cross-and-spur.html" data-tags="geometric" data-difficulty="9" data-skill="Set-in crosses">
       <img src="previews/cross-and-spur.png" alt="">
       <span class="name">Cross and Spur<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="crossed-canoes.html" data-tags="classics diamonds" data-difficulty="3" data-skill="Acute diamond points">
+    <a href="crossed-canoes.html" data-tags="classics diamonds" data-difficulty="6" data-skill="Acute diamond points">
       <img src="previews/crossed-canoes.png" alt="">
       <span class="name">Crossed Canoes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="crown-of-thorns.html" data-tags="classics" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="crown-of-thorns.html" data-tags="classics" data-difficulty="4" data-skill="Matching triangle points">
       <img src="previews/crown-of-thorns.png" alt="">
       <span class="name">Crown of Thorns<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="crystal-coronas.html" data-tags="geometric hexagons stars" data-difficulty="4" data-skill="Six-way radial joins">
+    <a href="crystal-coronas.html" data-tags="geometric hexagons stars" data-difficulty="7" data-skill="Six-way radial joins">
       <img src="previews/crystal-coronas.png" alt="">
       <span class="name">Crystal Coronas<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="cube-steps.html" data-tags="geometric illusions diamonds" data-difficulty="4" data-skill="Set-in diamonds">
+    <a href="cube-steps.html" data-tags="geometric illusions diamonds" data-difficulty="7" data-skill="Set-in diamonds">
       <img src="previews/cube-steps.png" alt="">
       <span class="name">Cube Steps<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="curved-pinwheels.html" data-tags="curves" data-difficulty="4" data-skill="Curves meeting at points">
+    <a href="curved-pinwheels.html" data-tags="curves" data-difficulty="8" data-skill="Curves meeting at points">
       <img src="previews/curved-pinwheels.png" alt="">
       <span class="name">Curved Pinwheels<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="dahlia.html" data-tags="curves picture flowers" data-difficulty="5" data-skill="Intersecting petal seams">
+    <a href="dahlia.html" data-tags="curves picture flowers" data-difficulty="10" data-skill="Intersecting petal seams">
       <img src="previews/dahlia.png" alt="">
       <span class="name">Dahlia<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="daisy-chain.html" data-tags="curves picture flowers" data-difficulty="5" data-skill="Intersecting petal seams">
+    <a href="daisy-chain.html" data-tags="curves picture flowers" data-difficulty="10" data-skill="Intersecting petal seams">
       <img src="previews/daisy-chain.png" alt="">
       <span class="name">Daisy Chain<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="dart-wheels.html" data-tags="geometric stars" data-difficulty="5" data-skill="Recessed corners">
+    <a href="dart-wheels.html" data-tags="geometric stars" data-difficulty="9" data-skill="Recessed corners">
       <img src="previews/dart-wheels.png" alt="">
       <span class="name">Dart Wheels<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="delectable-mountains.html" data-tags="classics strips" data-difficulty="2" data-skill="Rejoining angled strips">
+    <a href="delectable-mountains.html" data-tags="classics strips" data-difficulty="4" data-skill="Rejoining angled strips">
       <img src="previews/delectable-mountains.png" alt="">
       <span class="name">Delectable Mountains<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="deltoidal-kites.html" data-tags="geometric one" data-difficulty="4" data-skill="Y-seams">
+    <a href="deltoidal-kites.html" data-tags="geometric one" data-difficulty="7" data-skill="Y-seams">
       <img src="previews/deltoidal-kites.png" alt="">
       <span class="name">Deltoidal Kites<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="desert-cactus.html" data-tags="picture" data-difficulty="3" data-skill="Narrow angled seams">
+    <a href="desert-cactus.html" data-tags="picture" data-difficulty="6" data-skill="Narrow angled seams">
       <img src="previews/desert-cactus.png" alt="">
       <span class="name">Desert Cactus<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="desert-diamonds.html" data-tags="diamonds geometric" data-difficulty="4" data-skill="Mitered diamond seams">
+    <a href="desert-diamonds.html" data-tags="diamonds geometric" data-difficulty="8" data-skill="Mitered diamond seams">
       <img src="previews/desert-diamonds.png" alt="">
       <span class="name">Desert Diamonds<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="diamond-chains.html" data-tags="geometric diamonds" data-difficulty="4" data-skill="Diamond intersections">
+    <a href="diamond-chains.html" data-tags="geometric diamonds" data-difficulty="8" data-skill="Diamond intersections">
       <img src="previews/diamond-chains.png" alt="">
       <span class="name">Diamond Chains<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="disappearing-nine-patch.html" data-tags="classics rect" data-difficulty="2" data-skill="Cutting and rejoining blocks">
+    <a href="disappearing-nine-patch.html" data-tags="classics rect" data-difficulty="3" data-skill="Cutting and rejoining blocks">
       <img src="previews/disappearing-nine-patch.png" alt="">
       <span class="name">Disappearing Nine Patch<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="dodecagons-and-triangles.html" data-tags="geometric" data-difficulty="4" data-skill="Y-seams">
+    <a href="dodecagons-and-triangles.html" data-tags="geometric" data-difficulty="7" data-skill="Y-seams">
       <img src="previews/dodecagons-and-triangles.png" alt="">
       <span class="name">Dodecagons &amp; Triangles<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="domino.html" data-tags="classics" data-difficulty="2" data-skill="Clipped corners">
+    <a href="domino.html" data-tags="classics" data-difficulty="3" data-skill="Clipped corners">
       <img src="previews/domino.png" alt="">
       <span class="name">Domino<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="double-four-patch.html" data-tags="classics rect square" data-difficulty="1" data-skill="Straight seams">
+    <a href="double-four-patch.html" data-tags="classics rect square" data-difficulty="2" data-skill="Matching four-patch corners">
       <img src="previews/double-four-patch.png" alt="">
       <span class="name">Double Four Patch<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="double-irish-chain.html" data-tags="classics rect" data-difficulty="1" data-skill="Sewing square grids">
+    <a href="double-irish-chain.html" data-tags="classics rect" data-difficulty="2" data-skill="Sewing square grids">
       <img src="previews/double-irish-chain.png" alt="">
       <span class="name">Double Irish Chain<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="double-pinwheel.html" data-tags="classics triangle" data-difficulty="3" data-skill="Matching triangle points">
+    <a href="double-pinwheel.html" data-tags="classics triangle" data-difficulty="5" data-skill="Matching triangle points">
       <img src="previews/double-pinwheel.png" alt="">
       <span class="name">Double Pinwheel<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="double-spirals.html" data-tags="geometric one" data-difficulty="5" data-skill="Interlocking spiral seams">
+    <a href="double-spirals.html" data-tags="geometric one" data-difficulty="10" data-skill="Interlocking spiral seams">
       <img src="previews/double-spirals.png" alt="">
       <span class="name">Double Spirals<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="double-wedding-ring.html" data-tags="curves classics" data-difficulty="5" data-skill="Interlocking curved bands">
+    <a href="double-wedding-ring.html" data-tags="curves classics" data-difficulty="10" data-skill="Interlocking curved bands">
       <img src="previews/double-wedding-ring.png" alt="">
       <span class="name">Double Wedding Ring<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="dovetail-puzzle.html" data-tags="geometric one" data-difficulty="5" data-skill="Tight inset corners">
+    <a href="dovetail-puzzle.html" data-tags="geometric one" data-difficulty="9" data-skill="Tight inset corners">
       <img src="previews/dovetail-puzzle.png" alt="">
       <span class="name">Dovetail Puzzle<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="dresden-plate.html" data-tags="curves flowers classics" data-difficulty="5" data-skill="Inset circles">
+    <a href="dresden-plate.html" data-tags="curves flowers classics" data-difficulty="8" data-skill="Radial joins and an inset circle">
       <img src="previews/dresden-plate.png" alt="">
       <span class="name">Dresden Plate<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="drifting-rings.html" data-tags="illusions curves" data-difficulty="5" data-skill="Narrow curved insets">
+    <a href="drifting-rings.html" data-tags="illusions curves" data-difficulty="10" data-skill="Narrow curved insets">
       <img src="previews/drifting-rings.png" alt="">
       <span class="name">Drifting Rings<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="drunkards-path.html" data-tags="curves classics" data-difficulty="3" data-skill="Quarter-circle seams">
+    <a href="drunkards-path.html" data-tags="curves classics" data-difficulty="6" data-skill="Quarter-circle seams">
       <img src="previews/drunkards-path.png" alt="">
       <span class="name">Drunkard’s Path<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="dutchmans-puzzle.html" data-tags="classics triangle" data-difficulty="2" data-skill="Flying geese">
+    <a href="dutchmans-puzzle.html" data-tags="classics triangle" data-difficulty="4" data-skill="Flying geese">
       <img src="previews/dutchmans-puzzle.png" alt="">
       <span class="name">Dutchman’s Puzzle<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="dyadic-diamonds.html" data-tags="geometric fractal diamonds" data-difficulty="3" data-skill="Alternating bias seams">
+    <a href="dyadic-diamonds.html" data-tags="geometric fractal diamonds" data-difficulty="5" data-skill="Alternating bias seams">
       <img src="previews/dyadic-diamonds.png" alt="">
       <span class="name">Dyadic Diamonds<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="economy-block.html" data-tags="classics" data-difficulty="2" data-skill="Square in a square">
+    <a href="economy-block.html" data-tags="classics" data-difficulty="4" data-skill="Square in a square">
       <img src="previews/economy-block.png" alt="">
       <span class="name">Economy Block<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="einstein-hat.html" data-tags="geometric one aperiodic" data-difficulty="5" data-skill="Tight inset corners">
+    <a href="einstein-hat.html" data-tags="geometric one aperiodic" data-difficulty="9" data-skill="Tight inset corners">
       <img src="einstein-hat.png" alt="">
       <span class="name">Einstein Hat<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="elongated-triangles.html" data-tags="geometric" data-difficulty="2" data-skill="Staggered triangle rows">
+    <a href="elongated-triangles.html" data-tags="geometric" data-difficulty="4" data-skill="Staggered triangle rows">
       <img src="previews/elongated-triangles.png" alt="">
       <span class="name">Elongated Triangles<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="evening-bloom.html" data-tags="flowers" data-difficulty="4" data-skill="Inset petal points">
+    <a href="evening-bloom.html" data-tags="flowers" data-difficulty="8" data-skill="Inset petal points">
       <img src="previews/evening-bloom.png" alt="">
       <span class="name">Evening Bloom<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="faceted-triangles.html" data-tags="geometric hexagons" data-difficulty="4" data-skill="Set-in hexagons">
+    <a href="faceted-triangles.html" data-tags="geometric hexagons" data-difficulty="7" data-skill="Set-in hexagons">
       <img src="previews/faceted-triangles.png" alt="">
       <span class="name">Faceted Triangles<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="feathered-star.html" data-tags="stars" data-difficulty="5" data-skill="Precision star points">
+    <a href="feathered-star.html" data-tags="stars" data-difficulty="9" data-skill="Precision star points">
       <img src="previews/feathered-star.png" alt="">
       <span class="name">Feathered Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="festival-pennants.html" data-tags="picture" data-difficulty="2" data-skill="Angled seams">
+    <a href="festival-pennants.html" data-tags="picture" data-difficulty="3" data-skill="Angled seams">
       <img src="previews/festival-pennants.png" alt="">
       <span class="name">Festival Pennants<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
@@ -505,203 +519,203 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/fibonacci-squares.png" alt="">
       <span class="name">Fibonacci Squares<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="five-pointed-star.html" data-tags="stars" data-difficulty="5" data-skill="Tight inset corners">
+    <a href="five-pointed-star.html" data-tags="stars" data-difficulty="9" data-skill="Tight inset corners">
       <img src="previews/five-pointed-star.png" alt="">
       <span class="name">Five-Pointed Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="flock-of-geese.html" data-tags="classics triangle" data-difficulty="3" data-skill="Joining bias edges">
+    <a href="flock-of-geese.html" data-tags="classics triangle" data-difficulty="5" data-skill="Joining bias edges">
       <img src="previews/flock-of-geese.png" alt="">
       <span class="name">Flock of Geese<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="floret-pentagons.html" data-tags="geometric flowers one" data-difficulty="4" data-skill="Set-in pentagons">
+    <a href="floret-pentagons.html" data-tags="geometric flowers one" data-difficulty="7" data-skill="Set-in pentagons">
       <img src="previews/floret-pentagons.png" alt="">
       <span class="name">Floret Pentagons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="flowering-snowball.html" data-tags="curves flowers" data-difficulty="4" data-skill="Curves meeting at points">
+    <a href="flowering-snowball.html" data-tags="curves flowers" data-difficulty="8" data-skill="Curves meeting at points">
       <img src="previews/flowering-snowball.png" alt="">
       <span class="name">Flowering Snowball<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="flying-geese.html" data-tags="classics triangle" data-difficulty="2" data-skill="Flying geese">
+    <a href="flying-geese.html" data-tags="classics triangle" data-difficulty="4" data-skill="Flying geese">
       <img src="previews/flying-geese.png" alt="">
       <span class="name">Flying Geese<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="folded-chevrons.html" data-tags="geometric one" data-difficulty="4" data-skill="Inset chevron seams">
+    <a href="folded-chevrons.html" data-tags="geometric one" data-difficulty="8" data-skill="Inset chevron seams">
       <img src="previews/folded-chevrons.png" alt="">
       <span class="name">Folded Chevrons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="folded-star.html" data-tags="stars" data-difficulty="5" data-skill="Layered inset points">
+    <a href="folded-star.html" data-tags="stars" data-difficulty="9" data-skill="Layered inset points">
       <img src="previews/folded-star.png" alt="">
       <span class="name">Folded Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="fractal-pinwheels.html" data-tags="geometric fractal triangle" data-difficulty="4" data-skill="Acute triangle points">
+    <a href="fractal-pinwheels.html" data-tags="geometric fractal triangle" data-difficulty="8" data-skill="Acute triangle points">
       <img src="previews/fractal-pinwheels.png" alt="">
       <span class="name">Fractal Pinwheels<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="fractal-stars.html" data-tags="geometric fractal stars" data-difficulty="3" data-skill="Matching triangle tips">
+    <a href="fractal-stars.html" data-tags="geometric fractal stars" data-difficulty="5" data-skill="Matching triangle tips">
       <img src="previews/fractal-stars.png" alt="">
       <span class="name">Fractal Stars<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="friendship-star.html" data-tags="stars classics" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="friendship-star.html" data-tags="stars classics" data-difficulty="3" data-skill="Half-square triangles">
       <img src="previews/friendship-star.png" alt="">
       <span class="name">Friendship Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="garden-sparrows.html" data-tags="picture" data-difficulty="3" data-skill="Beak and wing points">
+    <a href="garden-sparrows.html" data-tags="picture" data-difficulty="5" data-skill="Beak and wing points">
       <img src="previews/garden-sparrows.png" alt="">
       <span class="name">Garden Sparrows<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="ginkgo-leaves.html" data-tags="picture curves" data-difficulty="5" data-skill="Curved points at the stem">
+    <a href="ginkgo-leaves.html" data-tags="picture curves" data-difficulty="10" data-skill="Curved points at the stem">
       <img src="previews/ginkgo-leaves.png" alt="">
       <span class="name">Ginkgo Leaves<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="glorified-nine-patch.html" data-tags="curves" data-difficulty="4" data-skill="Matching curved bands">
+    <a href="glorified-nine-patch.html" data-tags="curves" data-difficulty="7" data-skill="Matching curved bands">
       <img src="previews/glorified-nine-patch.png" alt="">
       <span class="name">Glorified Nine Patch<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="gods-eye.html" data-tags="classics" data-difficulty="3" data-skill="Matching triangle points">
+    <a href="gods-eye.html" data-tags="classics" data-difficulty="5" data-skill="Matching triangle points">
       <img src="previews/gods-eye.png" alt="">
       <span class="name">God’s Eye<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="grandmothers-fan.html" data-tags="curves picture" data-difficulty="4" data-skill="Curved fan seams">
+    <a href="grandmothers-fan.html" data-tags="curves picture" data-difficulty="7" data-skill="Curved fan seams">
       <img src="previews/grandmothers-fan.png" alt="">
       <span class="name">Grandmother’s Fan<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="greek-keys.html" data-tags="geometric rect strips" data-difficulty="3" data-skill="Partial seams">
+    <a href="greek-keys.html" data-tags="geometric rect strips" data-difficulty="6" data-skill="Partial seams">
       <img src="previews/greek-keys.png" alt="">
       <span class="name">Greek Keys<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="half-hexagons.html" data-tags="geometric one" data-difficulty="2" data-skill="Matching slanted edges">
+    <a href="half-hexagons.html" data-tags="geometric one" data-difficulty="3" data-skill="Matching slanted edges">
       <img src="previews/half-hexagons.png" alt="">
       <span class="name">Half Hexagons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="harlequin-kites.html" data-tags="geometric one" data-difficulty="3" data-skill="Matching long points">
+    <a href="harlequin-kites.html" data-tags="geometric one" data-difficulty="6" data-skill="Matching long points">
       <img src="previews/harlequin-kites.png" alt="">
       <span class="name">Harlequin Kites<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="herringbone.html" data-tags="classics rect one geometric strips" data-difficulty="2" data-skill="Staggered seams">
+    <a href="herringbone.html" data-tags="classics rect one geometric strips" data-difficulty="4" data-skill="Staggered seams">
       <img src="previews/herringbone.png" alt="">
       <span class="name">Herringbone<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="hexaflake.html" data-tags="geometric fractal hexagons" data-difficulty="4" data-skill="Inset hexagon corners">
+    <a href="hexaflake.html" data-tags="geometric fractal hexagons" data-difficulty="7" data-skill="Inset hexagon corners">
       <img src="previews/hexaflake.png" alt="">
       <span class="name">Hexaflake<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="hexagon-garden.html" data-tags="geometric one picture flowers hexagons classics" data-difficulty="4" data-skill="Y-seams">
+    <a href="hexagon-garden.html" data-tags="geometric one picture flowers hexagons classics" data-difficulty="7" data-skill="Y-seams">
       <img src="previews/hexagon-garden.png" alt="">
       <span class="name">Hexagon Garden<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="hexagon-lace.html" data-tags="geometric hexagons" data-difficulty="4" data-skill="Angled Y-seams">
+    <a href="hexagon-lace.html" data-tags="geometric hexagons" data-difficulty="7" data-skill="Angled Y-seams">
       <img src="previews/hexagon-lace.png" alt="">
       <span class="name">Hexagon Lace<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="hexagon-rails.html" data-tags="geometric hexagons" data-difficulty="4" data-skill="Set-in triangle points">
+    <a href="hexagon-rails.html" data-tags="geometric hexagons" data-difficulty="7" data-skill="Set-in triangle points">
       <img src="previews/hexagon-rails.png" alt="">
       <span class="name">Hexagon Rails<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="hexagon-spokes.html" data-tags="geometric hexagons" data-difficulty="4" data-skill="Hexagonal hub seams">
+    <a href="hexagon-spokes.html" data-tags="geometric hexagons" data-difficulty="7" data-skill="Hexagonal hub seams">
       <img src="previews/hexagon-spokes.png" alt="">
       <span class="name">Hexagon Spokes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="hexagon-whirls.html" data-tags="geometric one" data-difficulty="5" data-skill="Stepped inset corners">
+    <a href="hexagon-whirls.html" data-tags="geometric one" data-difficulty="9" data-skill="Stepped inset corners">
       <img src="previews/hexagon-whirls.png" alt="">
       <span class="name">Hexagon Whirls<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="hollow-cubes.html" data-tags="illusions" data-difficulty="5" data-skill="Compound inset seams">
+    <a href="hollow-cubes.html" data-tags="illusions" data-difficulty="9" data-skill="Compound inset seams">
       <img src="previews/hollow-cubes.png" alt="">
       <span class="name">Hollow Cubes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="honeybees.html" data-tags="picture" data-difficulty="3" data-skill="Matched wing points">
+    <a href="honeybees.html" data-tags="picture" data-difficulty="5" data-skill="Matched wing points">
       <img src="previews/honeybees.png" alt="">
       <span class="name">Honeybees<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="honeycomb-wells.html" data-tags="geometric hexagons illusions" data-difficulty="4" data-skill="Nested hexagon seams">
+    <a href="honeycomb-wells.html" data-tags="geometric hexagons illusions" data-difficulty="8" data-skill="Nested hexagon seams">
       <img src="previews/honeycomb-wells.png" alt="">
       <span class="name">Honeycomb Wells<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="hot-air-balloons.html" data-tags="picture" data-difficulty="3" data-skill="Matched panel seams">
+    <a href="hot-air-balloons.html" data-tags="picture" data-difficulty="5" data-skill="Matched panel seams">
       <img src="previews/hot-air-balloons.png" alt="">
       <span class="name">Hot Air Balloons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="hourglass.html" data-tags="classics triangle one" data-difficulty="2" data-skill="Quarter-square triangles">
+    <a href="hourglass.html" data-tags="classics triangle one" data-difficulty="4" data-skill="Quarter-square triangles">
       <img src="previews/hourglass.png" alt="">
       <span class="name">Hourglass<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="hourglass-waves.html" data-tags="geometric curves" data-difficulty="4" data-skill="Matching curved waists">
+    <a href="hourglass-waves.html" data-tags="geometric curves" data-difficulty="7" data-skill="Matching curved waists">
       <img src="previews/hourglass-waves.png" alt="">
       <span class="name">Hourglass Waves<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="hunters-star.html" data-tags="stars diamonds" data-difficulty="3" data-skill="Matching diamond points">
+    <a href="hunters-star.html" data-tags="stars diamonds" data-difficulty="6" data-skill="Matching diamond points">
       <img src="previews/hunters-star.png" alt="">
       <span class="name">Hunter’s Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="ice-cream-cones.html" data-tags="picture" data-difficulty="3" data-skill="Matched cone points">
+    <a href="ice-cream-cones.html" data-tags="picture" data-difficulty="5" data-skill="Matched cone points">
       <img src="previews/ice-cream-cones.png" alt="">
       <span class="name">Ice Cream Cones<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="impossible-triangle.html" data-tags="illusions" data-difficulty="5" data-skill="Compound inset seams">
+    <a href="impossible-triangle.html" data-tags="illusions" data-difficulty="9" data-skill="Compound inset seams">
       <img src="previews/impossible-triangle.png" alt="">
       <span class="name">Impossible Triangle<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="indian-hatchet.html" data-tags="classics" data-difficulty="2" data-skill="Opposing diagonal seams">
+    <a href="indian-hatchet.html" data-tags="classics" data-difficulty="3" data-skill="Opposing diagonal seams">
       <img src="previews/indian-hatchet.png" alt="">
       <span class="name">Indian Hatchet<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="interlocking-arrows.html" data-tags="geometric one" data-difficulty="4" data-skill="Inset arrowheads">
+    <a href="interlocking-arrows.html" data-tags="geometric one" data-difficulty="8" data-skill="Inset arrowheads">
       <img src="previews/interlocking-arrows.png" alt="">
       <span class="name">Interlocking Arrows<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="interlocking-crosses.html" data-tags="geometric one" data-difficulty="5" data-skill="Tight inset corners">
+    <a href="interlocking-crosses.html" data-tags="geometric one" data-difficulty="9" data-skill="Tight inset corners">
       <img src="previews/interlocking-crosses.png" alt="">
       <span class="name">Interlocking Crosses<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="interlocking-fish.html" data-tags="geometric picture" data-difficulty="5" data-skill="Compound inset seams">
+    <a href="interlocking-fish.html" data-tags="geometric picture" data-difficulty="9" data-skill="Compound inset seams">
       <img src="previews/interlocking-fish.png" alt="">
       <span class="name">Interlocking Fish<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="irish-chain.html" data-tags="classics rect square" data-difficulty="1" data-skill="Straight seams">
+    <a href="irish-chain.html" data-tags="classics rect square" data-difficulty="2" data-skill="Aligning chain blocks">
       <img src="previews/irish-chain.png" alt="">
       <span class="name">Irish Chain<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="jacobs-ladder.html" data-tags="classics" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="jacobs-ladder.html" data-tags="classics" data-difficulty="3" data-skill="Half-square triangles">
       <img src="previews/jacobs-ladder.png" alt="">
       <span class="name">Jacob’s Ladder<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="jam-jars.html" data-tags="picture" data-difficulty="2" data-skill="Clipped jar corners">
+    <a href="jam-jars.html" data-tags="picture" data-difficulty="3" data-skill="Clipped jar corners">
       <img src="previews/jam-jars.png" alt="">
       <span class="name">Jam Jars<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="josephs-coat.html" data-tags="curves flowers" data-difficulty="5" data-skill="Intersecting petal seams">
+    <a href="josephs-coat.html" data-tags="curves flowers" data-difficulty="10" data-skill="Intersecting petal seams">
       <img src="previews/josephs-coat.png" alt="">
       <span class="name">Joseph’s Coat<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="kagome.html" data-tags="geometric hexagons" data-difficulty="4" data-skill="Y-seams">
+    <a href="kagome.html" data-tags="geometric hexagons" data-difficulty="7" data-skill="Y-seams">
       <img src="previews/kagome.png" alt="">
       <span class="name">Kagome<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="kaleidoscope-star.html" data-tags="stars triangle" data-difficulty="3" data-skill="Matching wedge points">
+    <a href="kaleidoscope-star.html" data-tags="stars triangle" data-difficulty="6" data-skill="Matching wedge points">
       <img src="previews/kaleidoscope-star.png" alt="">
       <span class="name">Kaleidoscope Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="lady-of-the-lake.html" data-tags="classics triangle" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="lady-of-the-lake.html" data-tags="classics triangle" data-difficulty="4" data-skill="Joining small and large triangles">
       <img src="previews/lady-of-the-lake.png" alt="">
       <span class="name">Lady of the Lake<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="lemoyne-star.html" data-tags="stars diamonds classics" data-difficulty="4" data-skill="Diamond points and Y-seams">
+    <a href="lemoyne-star.html" data-tags="stars diamonds classics" data-difficulty="8" data-skill="Diamond points and Y-seams">
       <img src="previews/lemoyne-star.png" alt="">
       <span class="name">LeMoyne Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="library-shelves.html" data-tags="picture strips" data-difficulty="4" data-skill="Inset book corners">
+    <a href="library-shelves.html" data-tags="picture strips" data-difficulty="7" data-skill="Inset book corners">
       <img src="previews/library-shelves.png" alt="">
       <span class="name">Library Shelves<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="lighthouses.html" data-tags="picture" data-difficulty="3" data-skill="Tapered tower seams">
+    <a href="lighthouses.html" data-tags="picture" data-difficulty="5" data-skill="Tapered tower seams">
       <img src="previews/lighthouses.png" alt="">
       <span class="name">Lighthouses<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="lightning-bolts.html" data-tags="geometric one picture" data-difficulty="5" data-skill="Tight inset corners">
+    <a href="lightning-bolts.html" data-tags="geometric one picture" data-difficulty="9" data-skill="Tight inset corners">
       <img src="previews/lightning-bolts.png" alt="">
       <span class="name">Lightning Bolts<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="linked-squares.html" data-tags="geometric strips illusions rect" data-difficulty="2" data-skill="Aligning strip lengths">
+    <a href="linked-squares.html" data-tags="geometric strips illusions rect" data-difficulty="3" data-skill="Aligning strip lengths">
       <img src="previews/linked-squares.png" alt="">
       <span class="name">Linked Squares<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
@@ -709,59 +723,59 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/log-cabin.png" alt="">
       <span class="name">Log Cabin<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="lone-star.html" data-tags="stars diamonds classics" data-difficulty="4" data-skill="Diamond points and Y-seams">
+    <a href="lone-star.html" data-tags="stars diamonds classics" data-difficulty="8" data-skill="Diamond points and Y-seams">
       <img src="previews/lone-star.png" alt="">
       <span class="name">Lone Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="lotus-pond.html" data-tags="picture flowers curves" data-difficulty="5" data-skill="Intersecting petal curves">
+    <a href="lotus-pond.html" data-tags="picture flowers curves" data-difficulty="10" data-skill="Intersecting petal curves">
       <img src="previews/lotus-pond.png" alt="">
       <span class="name">Lotus Pond<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="love-letters.html" data-tags="picture" data-difficulty="4" data-skill="Inset heart seals">
+    <a href="love-letters.html" data-tags="picture" data-difficulty="7" data-skill="Inset heart seals">
       <img src="previews/love-letters.png" alt="">
       <span class="name">Love Letters<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="lunar-eclipse.html" data-tags="curves picture" data-difficulty="5" data-skill="Narrow curved insets">
+    <a href="lunar-eclipse.html" data-tags="curves picture" data-difficulty="10" data-skill="Narrow curved insets">
       <img src="previews/lunar-eclipse.png" alt="">
       <span class="name">Lunar Eclipse<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="maltese-cross.html" data-tags="geometric triangle" data-difficulty="4" data-skill="Inset wedge points">
+    <a href="maltese-cross.html" data-tags="geometric triangle" data-difficulty="8" data-skill="Inset wedge points">
       <img src="previews/maltese-cross.png" alt="">
       <span class="name">Maltese Cross<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="maple-leaf.html" data-tags="classics picture" data-difficulty="3" data-skill="Narrow diagonal seams">
+    <a href="maple-leaf.html" data-tags="classics picture" data-difficulty="6" data-skill="Narrow diagonal seams">
       <img src="previews/maple-leaf.png" alt="">
       <span class="name">Maple Leaf<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="mariners-compass.html" data-tags="stars curves" data-difficulty="5" data-skill="Curved inset and fine points">
+    <a href="mariners-compass.html" data-tags="stars curves" data-difficulty="10" data-skill="Curved inset and fine points">
       <img src="previews/mariners-compass.png" alt="">
       <span class="name">Mariner’s Compass<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="martha-washington-star.html" data-tags="stars classics" data-difficulty="3" data-skill="Nested triangle points">
+    <a href="martha-washington-star.html" data-tags="stars classics" data-difficulty="6" data-skill="Nested triangle points">
       <img src="previews/martha-washington-star.png" alt="">
       <span class="name">Martha Washington Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="moorish-arches.html" data-tags="geometric curves" data-difficulty="3" data-skill="Paired arch seams">
+    <a href="moorish-arches.html" data-tags="geometric curves" data-difficulty="6" data-skill="Paired arch seams">
       <img src="previews/moorish-arches.png" alt="">
       <span class="name">Moorish Arches<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="moorish-stars.html" data-tags="geometric stars" data-difficulty="5" data-skill="Tight inset corners">
+    <a href="moorish-stars.html" data-tags="geometric stars" data-difficulty="9" data-skill="Tight inset corners">
       <img src="previews/moorish-stars.png" alt="">
       <span class="name">Moorish Stars<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="moroccan-lanterns.html" data-tags="geometric" data-difficulty="5" data-skill="Compound inset seams">
+    <a href="moroccan-lanterns.html" data-tags="geometric" data-difficulty="9" data-skill="Compound inset seams">
       <img src="previews/moroccan-lanterns.png" alt="">
       <span class="name">Moroccan Lanterns<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="nested-clasps.html" data-tags="geometric" data-difficulty="5" data-skill="Nested U-shaped seams">
+    <a href="nested-clasps.html" data-tags="geometric" data-difficulty="9" data-skill="Nested U-shaped seams">
       <img src="previews/nested-clasps.png" alt="">
       <span class="name">Nested Clasps<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="new-york-beauty.html" data-tags="curves stars" data-difficulty="4" data-skill="Curves and sharp points">
+    <a href="new-york-beauty.html" data-tags="curves stars" data-difficulty="8" data-skill="Curves and sharp points">
       <img src="previews/new-york-beauty.png" alt="">
       <span class="name">New York Beauty<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="night-owls.html" data-tags="picture" data-difficulty="3" data-skill="Matched eye corners">
+    <a href="night-owls.html" data-tags="picture" data-difficulty="5" data-skill="Matched eye corners">
       <img src="previews/night-owls.png" alt="">
       <span class="name">Night Owls<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
@@ -773,95 +787,95 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/nordic-snowflake.png" alt="">
       <span class="name">Nordic Snowflake<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="oblique-pentagons.html" data-tags="geometric one" data-difficulty="4" data-skill="Angled set-in seams">
+    <a href="oblique-pentagons.html" data-tags="geometric one" data-difficulty="7" data-skill="Angled set-in seams">
       <img src="previews/oblique-pentagons.png" alt="">
       <span class="name">Oblique Pentagons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="octagon-locks.html" data-tags="geometric curves" data-difficulty="5" data-skill="Fitting round tabs and insets">
+    <a href="octagon-locks.html" data-tags="geometric curves" data-difficulty="10" data-skill="Fitting round tabs and insets">
       <img src="previews/octagon-locks.png" alt="">
       <span class="name">Octagon Locks<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="octagons-and-squares.html" data-tags="geometric" data-difficulty="4" data-skill="Y-seams">
+    <a href="octagons-and-squares.html" data-tags="geometric" data-difficulty="7" data-skill="Y-seams">
       <img src="previews/octagons-and-squares.png" alt="">
       <span class="name">Octagons &amp; Squares<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="ogee-lattice.html" data-tags="geometric one curves" data-difficulty="4" data-skill="Matching S-curves at points">
+    <a href="ogee-lattice.html" data-tags="geometric one curves" data-difficulty="8" data-skill="Matching S-curves at points">
       <img src="previews/ogee-lattice.png" alt="">
       <span class="name">Ogee Lattice<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="ohio-star.html" data-tags="stars classics" data-difficulty="2" data-skill="Quarter-square triangles">
+    <a href="ohio-star.html" data-tags="stars classics" data-difficulty="4" data-skill="Quarter-square triangles">
       <img src="previews/ohio-star.png" alt="">
       <span class="name">Ohio Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="orange-peel.html" data-tags="curves classics" data-difficulty="4" data-skill="Curves meeting at points">
+    <a href="orange-peel.html" data-tags="curves classics" data-difficulty="8" data-skill="Curves meeting at points">
       <img src="previews/orange-peel.png" alt="">
       <span class="name">Orange Peel<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="orbital-rosettes.html" data-tags="geometric curves" data-difficulty="5" data-skill="Inset disks with curved spokes">
+    <a href="orbital-rosettes.html" data-tags="geometric curves" data-difficulty="10" data-skill="Inset disks with curved spokes">
       <img src="previews/orbital-rosettes.png" alt="">
       <span class="name">Orbital Rosettes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="ouchi-illusion.html" data-tags="illusions rect one" data-difficulty="1" data-skill="Straight seams">
+    <a href="ouchi-illusion.html" data-tags="illusions rect one" data-difficulty="2" data-skill="Joining rotated strip sets">
       <img src="previews/ouchi-illusion.png" alt="">
       <span class="name">Ouchi Illusion<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="patchwork-apples.html" data-tags="classics picture" data-difficulty="2" data-skill="Clipped corners">
+    <a href="patchwork-apples.html" data-tags="classics picture" data-difficulty="3" data-skill="Clipped corners">
       <img src="previews/patchwork-apples.png" alt="">
       <span class="name">Patchwork Apples<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="patchwork-cats.html" data-tags="classics picture" data-difficulty="4" data-skill="Inset corners">
+    <a href="patchwork-cats.html" data-tags="classics picture" data-difficulty="7" data-skill="Inset corners">
       <img src="previews/patchwork-cats.png" alt="">
       <span class="name">Patchwork Cats<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="patchwork-hearts.html" data-tags="picture curves" data-difficulty="4" data-skill="Paired semicircles">
+    <a href="patchwork-hearts.html" data-tags="picture curves" data-difficulty="7" data-skill="Paired semicircles">
       <img src="previews/patchwork-hearts.png" alt="">
       <span class="name">Patchwork Hearts<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="pencil-box.html" data-tags="picture strips" data-difficulty="2" data-skill="Angled pencil tips">
+    <a href="pencil-box.html" data-tags="picture strips" data-difficulty="4" data-skill="Angled pencil tips">
       <img src="previews/pencil-box.png" alt="">
       <span class="name">Pencil Box<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="penguin-parade.html" data-tags="picture" data-difficulty="3" data-skill="Matching flipper tips">
+    <a href="penguin-parade.html" data-tags="picture" data-difficulty="5" data-skill="Matching flipper tips">
       <img src="previews/penguin-parade.png" alt="">
       <span class="name">Penguin Parade<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="penrose.html" data-tags="geometric diamonds aperiodic" data-difficulty="4" data-skill="Angled Y-seams">
+    <a href="penrose.html" data-tags="geometric diamonds aperiodic" data-difficulty="7" data-skill="Angled Y-seams">
       <img src="previews/penrose.png" alt="">
       <span class="name">Penrose Rhombs<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="pentomino-sampler.html" data-tags="geometric" data-difficulty="5" data-skill="Interlocking inset seams">
+    <a href="pentomino-sampler.html" data-tags="geometric" data-difficulty="9" data-skill="Interlocking inset seams">
       <img src="previews/pentomino-sampler.png" alt="">
       <span class="name">Pentomino Sampler<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="persian-lattice.html" data-tags="geometric stars" data-difficulty="5" data-skill="Eight-way inset seams">
+    <a href="persian-lattice.html" data-tags="geometric stars" data-difficulty="10" data-skill="Eight-way inset seams">
       <img src="previews/persian-lattice.png" alt="">
       <span class="name">Persian Lattice<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="pickle-dish.html" data-tags="curves" data-difficulty="5" data-skill="Pieced arcs and sharp points">
+    <a href="pickle-dish.html" data-tags="curves" data-difficulty="10" data-skill="Pieced arcs and sharp points">
       <img src="previews/pickle-dish.png" alt="">
       <span class="name">Pickle Dish<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="pineapple.html" data-tags="classics strips" data-difficulty="3" data-skill="Angled strip ends">
+    <a href="pineapple.html" data-tags="classics strips" data-difficulty="5" data-skill="Angled strip ends">
       <img src="previews/pineapple.png" alt="">
       <span class="name">Pineapple<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="pine-forest.html" data-tags="classics picture" data-difficulty="3" data-skill="Angled seams">
+    <a href="pine-forest.html" data-tags="classics picture" data-difficulty="5" data-skill="Angled seams">
       <img src="previews/pine-forest.png" alt="">
       <span class="name">Pine Forest<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="pinwheel.html" data-tags="classics triangle one" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="pinwheel.html" data-tags="classics triangle one" data-difficulty="4" data-skill="Four points at the center">
       <img src="previews/pinwheel.png" alt="">
       <span class="name">Pinwheel<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="pinwheel-pentominoes.html" data-tags="geometric" data-difficulty="5" data-skill="Offset inside corners">
+    <a href="pinwheel-pentominoes.html" data-tags="geometric" data-difficulty="9" data-skill="Offset inside corners">
       <img src="previews/pinwheel-pentominoes.png" alt="">
       <span class="name">Pinwheel Pentominoes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="plaited-waves.html" data-tags="geometric strips one curves" data-difficulty="4" data-skill="Matching wavy strip seams">
+    <a href="plaited-waves.html" data-tags="geometric strips one curves" data-difficulty="7" data-skill="Matching wavy strip seams">
       <img src="previews/plaited-waves.png" alt="">
       <span class="name">Plaited Waves<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="pleated-fans.html" data-tags="geometric illusions triangle" data-difficulty="4" data-skill="Narrow radial points">
+    <a href="pleated-fans.html" data-tags="geometric illusions triangle" data-difficulty="8" data-skill="Narrow radial points">
       <img src="previews/pleated-fans.png" alt="">
       <span class="name">Pleated Fans<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
@@ -869,27 +883,27 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/plus-signs.png" alt="">
       <span class="name">Plus Signs<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="pocket-fans.html" data-tags="picture curves" data-difficulty="5" data-skill="Inset scalloped tips">
+    <a href="pocket-fans.html" data-tags="picture curves" data-difficulty="10" data-skill="Inset scalloped tips">
       <img src="previews/pocket-fans.png" alt="">
       <span class="name">Pocket Fans<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="poppy-field.html" data-tags="picture flowers" data-difficulty="3" data-skill="Matched petal points">
+    <a href="poppy-field.html" data-tags="picture flowers" data-difficulty="5" data-skill="Matched petal points">
       <img src="previews/poppy-field.png" alt="">
       <span class="name">Poppy Field<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="p-pentomino-braid.html" data-tags="geometric" data-difficulty="4" data-skill="Set-in corners">
+    <a href="p-pentomino-braid.html" data-tags="geometric" data-difficulty="7" data-skill="Set-in corners">
       <img src="previews/p-pentomino-braid.png" alt="">
       <span class="name">P Pentomino Braid<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="prairie-lattice.html" data-tags="diamonds strips" data-difficulty="2" data-skill="Square in a square">
+    <a href="prairie-lattice.html" data-tags="diamonds strips" data-difficulty="4" data-skill="Square in a square">
       <img src="previews/prairie-lattice.png" alt="">
       <span class="name">Prairie Lattice<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="prismatic-pentagons.html" data-tags="geometric one" data-difficulty="3" data-skill="Matching angled rows">
+    <a href="prismatic-pentagons.html" data-tags="geometric one" data-difficulty="5" data-skill="Matching angled rows">
       <img src="previews/prismatic-pentagons.png" alt="">
       <span class="name">Prismatic Pentagons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="pyramid-field.html" data-tags="geometric illusions" data-difficulty="3" data-skill="Matching angled seams">
+    <a href="pyramid-field.html" data-tags="geometric illusions" data-difficulty="5" data-skill="Matching angled seams">
       <img src="previews/pyramid-field.png" alt="">
       <span class="name">Pyramid Field<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
@@ -897,35 +911,35 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/rail-fence.png" alt="">
       <span class="name">Rail Fence<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="rainbow-arches.html" data-tags="curves picture" data-difficulty="3" data-skill="Matching curved seams">
+    <a href="rainbow-arches.html" data-tags="curves picture" data-difficulty="6" data-skill="Matching curved seams">
       <img src="previews/rainbow-arches.png" alt="">
       <span class="name">Rainbow Arches<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="raindrops.html" data-tags="picture curves" data-difficulty="4" data-skill="Tapered curved seams">
+    <a href="raindrops.html" data-tags="picture curves" data-difficulty="8" data-skill="Tapered curved seams">
       <img src="previews/raindrops.png" alt="">
       <span class="name">Raindrops<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="ribbon-star.html" data-tags="stars" data-difficulty="3" data-skill="Matching wedge points">
+    <a href="ribbon-star.html" data-tags="stars" data-difficulty="6" data-skill="Matching wedge points">
       <img src="previews/ribbon-star.png" alt="">
       <span class="name">Ribbon Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="ripple-cubes.html" data-tags="geometric illusions one curves" data-difficulty="4" data-skill="Curved seams at Y-junctions">
+    <a href="ripple-cubes.html" data-tags="geometric illusions one curves" data-difficulty="8" data-skill="Curved seams at Y-junctions">
       <img src="previews/ripple-cubes.png" alt="">
       <span class="name">Ripple Cubes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="rising-star.html" data-tags="classics stars" data-difficulty="3" data-skill="Nested star points">
+    <a href="rising-star.html" data-tags="classics stars" data-difficulty="6" data-skill="Nested star points">
       <img src="previews/rising-star.png" alt="">
       <span class="name">Rising Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="robbing-peter-to-pay-paul.html" data-tags="curves" data-difficulty="3" data-skill="Matching curved seams">
+    <a href="robbing-peter-to-pay-paul.html" data-tags="curves" data-difficulty="6" data-skill="Matching curved seams">
       <img src="previews/robbing-peter-to-pay-paul.png" alt="">
       <span class="name">Robbing Peter to Pay Paul<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="rocket-ships.html" data-tags="picture" data-difficulty="3" data-skill="Nose and fin points">
+    <a href="rocket-ships.html" data-tags="picture" data-difficulty="5" data-skill="Nose and fin points">
       <img src="previews/rocket-ships.png" alt="">
       <span class="name">Rocket Ships<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="roman-square.html" data-tags="classics strips rect" data-difficulty="1" data-skill="Strip sets">
+    <a href="roman-square.html" data-tags="classics strips rect" data-difficulty="2" data-skill="Strip sets">
       <img src="previews/roman-square.png" alt="">
       <span class="name">Roman Square<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
@@ -933,315 +947,315 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/running-bond.png" alt="">
       <span class="name">Running Bond<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="running-braid.html" data-tags="geometric illusions" data-difficulty="3" data-skill="Matching bias seams">
+    <a href="running-braid.html" data-tags="geometric illusions" data-difficulty="5" data-skill="Matching bias seams">
       <img src="previews/running-braid.png" alt="">
       <span class="name">Running Braid<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="sailboats.html" data-tags="classics picture" data-difficulty="4" data-skill="Inset corners">
+    <a href="sailboats.html" data-tags="classics picture" data-difficulty="7" data-skill="Inset corners">
       <img src="previews/sailboats.png" alt="">
       <span class="name">Sailboats<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="sawtooth-star.html" data-tags="stars classics" data-difficulty="2" data-skill="Flying geese">
+    <a href="sawtooth-star.html" data-tags="stars classics" data-difficulty="4" data-skill="Flying geese">
       <img src="previews/sawtooth-star.png" alt="">
       <span class="name">Sawtooth Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="scallop-braid.html" data-tags="geometric one curves" data-difficulty="4" data-skill="Curved joins and angled tips">
+    <a href="scallop-braid.html" data-tags="geometric one curves" data-difficulty="8" data-skill="Curved joins and angled tips">
       <img src="previews/scallop-braid.png" alt="">
       <span class="name">Scallop Braid<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="scalloped-stars.html" data-tags="stars curves" data-difficulty="5" data-skill="Curved points and insets">
+    <a href="scalloped-stars.html" data-tags="stars curves" data-difficulty="10" data-skill="Curved points and insets">
       <img src="previews/scalloped-stars.png" alt="">
       <span class="name">Scalloped Stars<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="schoolhouse.html" data-tags="classics picture" data-difficulty="3" data-skill="Angled seams">
+    <a href="schoolhouse.html" data-tags="classics picture" data-difficulty="5" data-skill="Angled seams">
       <img src="previews/schoolhouse.png" alt="">
       <span class="name">Schoolhouse<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="scintillating-grid.html" data-tags="illusions curves" data-difficulty="5" data-skill="Inset circles">
+    <a href="scintillating-grid.html" data-tags="illusions curves" data-difficulty="9" data-skill="Inset circles">
       <img src="previews/scintillating-grid.png" alt="">
       <span class="name">Scintillating Grid<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="scottie-dog.html" data-tags="classics picture" data-difficulty="3" data-skill="Matching triangle points">
+    <a href="scottie-dog.html" data-tags="classics picture" data-difficulty="5" data-skill="Matching triangle points">
       <img src="previews/scottie-dog.png" alt="">
       <span class="name">Scottie Dog<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="sea-turtles.html" data-tags="picture" data-difficulty="3" data-skill="Angled flipper seams">
+    <a href="sea-turtles.html" data-tags="picture" data-difficulty="5" data-skill="Angled flipper seams">
       <img src="previews/sea-turtles.png" alt="">
       <span class="name">Sea Turtles<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="seigaiha.html" data-tags="geometric curves" data-difficulty="5" data-skill="Nested scallop insets">
+    <a href="seigaiha.html" data-tags="geometric curves" data-difficulty="9" data-skill="Nested scallop insets">
       <img src="previews/seigaiha.png" alt="">
       <span class="name">Seigaiha<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="shell-spirals.html" data-tags="geometric curves" data-difficulty="4" data-skill="Tight spiral seams">
+    <a href="shell-spirals.html" data-tags="geometric curves" data-difficulty="8" data-skill="Tight spiral seams">
       <img src="previews/shell-spirals.png" alt="">
       <span class="name">Shell Spirals<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="shoofly.html" data-tags="classics" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="shoofly.html" data-tags="classics" data-difficulty="3" data-skill="Half-square triangles">
       <img src="previews/shoofly.png" alt="">
       <span class="name">Shoofly<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="sierpinski-carpet.html" data-tags="geometric fractal rect square" data-difficulty="1" data-skill="Nested nine-patches">
+    <a href="sierpinski-carpet.html" data-tags="geometric fractal rect square" data-difficulty="2" data-skill="Nested nine-patches">
       <img src="previews/sierpinski-carpet.png" alt="">
       <span class="name">Sierpiński Carpet<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="sierpinski-triangles.html" data-tags="geometric fractal triangle" data-difficulty="3" data-skill="Nested triangle units">
+    <a href="sierpinski-triangles.html" data-tags="geometric fractal triangle" data-difficulty="5" data-skill="Nested triangle units">
       <img src="previews/sierpinski-triangles.png" alt="">
       <span class="name">Sierpiński Triangles<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="simple-twisted-grid.html" data-tags="geometric illusions" data-difficulty="3" data-skill="Aligning angled checks">
+    <a href="simple-twisted-grid.html" data-tags="geometric illusions" data-difficulty="6" data-skill="Angled four-way joins">
       <img src="previews/simple-twisted-grid.png" alt="">
       <span class="name">Simple Twisted Grid<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="sisters-choice.html" data-tags="stars classics" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="sisters-choice.html" data-tags="stars classics" data-difficulty="3" data-skill="Half-square triangles">
       <img src="previews/sisters-choice.png" alt="">
       <span class="name">Sister’s Choice<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="sixfold-filigree.html" data-tags="geometric stars curves" data-difficulty="5" data-skill="Joining curved star points">
+    <a href="sixfold-filigree.html" data-tags="geometric stars curves" data-difficulty="10" data-skill="Joining curved star points">
       <img src="previews/sixfold-filigree.png" alt="">
       <span class="name">Sixfold Filigree<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="six-pointed-star.html" data-tags="stars geometric diamonds" data-difficulty="4" data-skill="Diamond points and Y-seams">
+    <a href="six-pointed-star.html" data-tags="stars geometric diamonds" data-difficulty="8" data-skill="Diamond points and Y-seams">
       <img src="previews/six-pointed-star.png" alt="">
       <span class="name">Six-Pointed Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="snails-trail.html" data-tags="classics" data-difficulty="3" data-skill="Nested triangle points">
+    <a href="snails-trail.html" data-tags="classics" data-difficulty="5" data-skill="Nested triangle points">
       <img src="previews/snails-trail.png" alt="">
       <span class="name">Snail’s Trail<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="snowball.html" data-tags="classics" data-difficulty="2" data-skill="Clipped corners">
+    <a href="snowball.html" data-tags="classics" data-difficulty="3" data-skill="Clipped corners">
       <img src="previews/snowball.png" alt="">
       <span class="name">Snowball<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="snub-hexagonal.html" data-tags="geometric hexagons" data-difficulty="4" data-skill="Angled Y-seams">
+    <a href="snub-hexagonal.html" data-tags="geometric hexagons" data-difficulty="7" data-skill="Angled Y-seams">
       <img src="previews/snub-hexagonal.png" alt="">
       <span class="name">Snub Hexagonal<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="snub-square.html" data-tags="geometric" data-difficulty="4" data-skill="Angled Y-seams">
+    <a href="snub-square.html" data-tags="geometric" data-difficulty="7" data-skill="Angled Y-seams">
       <img src="previews/snub-square.png" alt="">
       <span class="name">Snub Square<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="sphinx-tiles.html" data-tags="geometric one" data-difficulty="5" data-skill="Recessed corner seams">
+    <a href="sphinx-tiles.html" data-tags="geometric one" data-difficulty="9" data-skill="Recessed corner seams">
       <img src="previews/sphinx-tiles.png" alt="">
       <span class="name">Sphinx Tiles<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="spiral-squares.html" data-tags="illusions" data-difficulty="4" data-skill="Partial seams and sharp points">
+    <a href="spiral-squares.html" data-tags="illusions" data-difficulty="8" data-skill="Partial seams and sharp points">
       <img src="previews/spiral-squares.png" alt="">
       <span class="name">Spiral Squares<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="spools.html" data-tags="classics picture" data-difficulty="3" data-skill="Mitered corners">
+    <a href="spools.html" data-tags="classics picture" data-difficulty="6" data-skill="Mitered corners">
       <img src="previews/spools.png" alt="">
       <span class="name">Spools<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="stained-glass.html" data-tags="geometric" data-difficulty="4" data-skill="Mitered triangle borders">
+    <a href="stained-glass.html" data-tags="geometric" data-difficulty="7" data-skill="Mitered triangle borders">
       <img src="previews/stained-glass.png" alt="">
       <span class="name">Stained Glass<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="starlight-chain.html" data-tags="stars" data-difficulty="2" data-skill="Flying geese">
+    <a href="starlight-chain.html" data-tags="stars" data-difficulty="4" data-skill="Flying geese">
       <img src="previews/starlight-chain.png" alt="">
       <span class="name">Starlight Chain<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="stars-and-lozenges.html" data-tags="geometric stars diamonds" data-difficulty="5" data-skill="Inset star notches">
+    <a href="stars-and-lozenges.html" data-tags="geometric stars diamonds" data-difficulty="9" data-skill="Inset star notches">
       <img src="previews/stars-and-lozenges.png" alt="">
       <span class="name">Stars &amp; Lozenges<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="stepped-star-lattice.html" data-tags="geometric stars" data-difficulty="5" data-skill="Narrow recessed points">
+    <a href="stepped-star-lattice.html" data-tags="geometric stars" data-difficulty="10" data-skill="Narrow recessed points">
       <img src="previews/stepped-star-lattice.png" alt="">
       <span class="name">Stepped Star Lattice<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="stepped-wells.html" data-tags="illusions" data-difficulty="4" data-skill="Angled inset seams">
+    <a href="stepped-wells.html" data-tags="illusions" data-difficulty="7" data-skill="Angled inset seams">
       <img src="previews/stepped-wells.png" alt="">
       <span class="name">Stepped Wells<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="storm-at-sea.html" data-tags="classics illusions diamonds" data-difficulty="3" data-skill="Matching diamond points">
+    <a href="storm-at-sea.html" data-tags="classics illusions diamonds" data-difficulty="6" data-skill="Matching diamond points">
       <img src="previews/storm-at-sea.png" alt="">
       <span class="name">Storm at Sea<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="strawberry-patch.html" data-tags="classics picture" data-difficulty="2" data-skill="Half-square triangles">
+    <a href="strawberry-patch.html" data-tags="classics picture" data-difficulty="3" data-skill="Half-square triangles">
       <img src="previews/strawberry-patch.png" alt="">
       <span class="name">Strawberry Patch<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="sunrise-bay.html" data-tags="picture curves" data-difficulty="4" data-skill="Matching radial seams">
+    <a href="sunrise-bay.html" data-tags="picture curves" data-difficulty="7" data-skill="Matching radial seams">
       <img src="previews/sunrise-bay.png" alt="">
       <span class="name">Sunrise Bay<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="tangrams.html" data-tags="geometric" data-difficulty="3" data-skill="Mixed-angle seams">
+    <a href="tangrams.html" data-tags="geometric" data-difficulty="6" data-skill="Mixed-angle seams">
       <img src="previews/tangrams.png" alt="">
       <span class="name">Tangrams<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="tennis-balls.html" data-tags="picture curves" data-difficulty="5" data-skill="Narrow curved bands">
+    <a href="tennis-balls.html" data-tags="picture curves" data-difficulty="9" data-skill="Narrow curved bands">
       <img src="previews/tennis-balls.png" alt="">
       <span class="name">Tennis Balls<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="terraced-cubes.html" data-tags="geometric diamonds one illusions" data-difficulty="4" data-skill="Set-in diamonds">
+    <a href="terraced-cubes.html" data-tags="geometric diamonds one illusions" data-difficulty="7" data-skill="Set-in diamonds">
       <img src="previews/terraced-cubes.png" alt="">
       <span class="name">Terraced Cubes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="terrazzo.html" data-tags="geometric" data-difficulty="5" data-skill="Irregular inset seams">
+    <a href="terrazzo.html" data-tags="geometric" data-difficulty="9" data-skill="Irregular inset seams">
       <img src="previews/terrazzo.png" alt="">
       <span class="name">Terrazzo<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="tetromino-maze.html" data-tags="geometric one" data-difficulty="4" data-skill="Inside corners">
+    <a href="tetromino-maze.html" data-tags="geometric one" data-difficulty="7" data-skill="Inside corners">
       <img src="previews/tetromino-maze.png" alt="">
       <span class="name">Tetromino Maze<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="texas-star.html" data-tags="stars geometric diamonds hexagons" data-difficulty="4" data-skill="Y-seams">
+    <a href="texas-star.html" data-tags="stars geometric diamonds hexagons" data-difficulty="7" data-skill="Y-seams">
       <img src="previews/texas-star.png" alt="">
       <span class="name">Texas Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="thorn-darts.html" data-tags="geometric one" data-difficulty="4" data-skill="Acute inside corners">
+    <a href="thorn-darts.html" data-tags="geometric one" data-difficulty="8" data-skill="Acute inside corners">
       <img src="previews/thorn-darts.png" alt="">
       <span class="name">Thorn Darts<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="tidal-ribbons.html" data-tags="strips geometric curves" data-difficulty="3" data-skill="Gentle wave seams">
+    <a href="tidal-ribbons.html" data-tags="strips geometric curves" data-difficulty="6" data-skill="Gentle wave seams">
       <img src="previews/tidal-ribbons.png" alt="">
       <span class="name">Tidal Ribbons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="toadstools.html" data-tags="picture" data-difficulty="3" data-skill="Clipped cap and spots">
+    <a href="toadstools.html" data-tags="picture" data-difficulty="5" data-skill="Clipped cap and spots">
       <img src="previews/toadstools.png" alt="">
       <span class="name">Toadstools<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="trefoil-tiling.html" data-tags="geometric one curves" data-difficulty="4" data-skill="Fitting alternating lobes">
+    <a href="trefoil-tiling.html" data-tags="geometric one curves" data-difficulty="8" data-skill="Fitting alternating lobes">
       <img src="previews/trefoil-tiling.png" alt="">
       <span class="name">Trefoil Tiling<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="triadic-honeycomb.html" data-tags="geometric fractal hexagons" data-difficulty="4" data-skill="Inset hexagons at three-way joins">
+    <a href="triadic-honeycomb.html" data-tags="geometric fractal hexagons" data-difficulty="7" data-skill="Inset hexagons at three-way joins">
       <img src="previews/triadic-honeycomb.png" alt="">
       <span class="name">Triadic Honeycomb<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="triangle-spirals.html" data-tags="geometric triangle" data-difficulty="4" data-skill="Nested acute points">
+    <a href="triangle-spirals.html" data-tags="geometric triangle" data-difficulty="8" data-skill="Nested acute points">
       <img src="previews/triangle-spirals.png" alt="">
       <span class="name">Triangle Spirals<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="triaxial-weave.html" data-tags="geometric hexagons illusions" data-difficulty="4" data-skill="Three-way joins">
+    <a href="triaxial-weave.html" data-tags="geometric hexagons illusions" data-difficulty="7" data-skill="Three-way joins">
       <img src="previews/triaxial-weave.png" alt="">
       <span class="name">Triaxial Weave<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="trip-around-the-world.html" data-tags="classics rect square one" data-difficulty="1" data-skill="Straight seams">
+    <a href="trip-around-the-world.html" data-tags="classics rect square one" data-difficulty="2" data-skill="Matching diagonal rows">
       <img src="previews/trip-around-the-world.png" alt="">
       <span class="name">Trip Around the World<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="triskelion.html" data-tags="geometric one" data-difficulty="5" data-skill="Interlocking angular seams">
+    <a href="triskelion.html" data-tags="geometric one" data-difficulty="9" data-skill="Interlocking angular seams">
       <img src="previews/triskelion.png" alt="">
       <span class="name">Triskelion<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="tromino-cascade.html" data-tags="geometric fractal" data-difficulty="4" data-skill="Right-angle inset seams">
+    <a href="tromino-cascade.html" data-tags="geometric fractal" data-difficulty="7" data-skill="Right-angle inset seams">
       <img src="previews/tromino-cascade.png" alt="">
       <span class="name">Tromino Cascade<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="tromino-quartets.html" data-tags="geometric" data-difficulty="4" data-skill="Right-angle insets">
+    <a href="tromino-quartets.html" data-tags="geometric" data-difficulty="7" data-skill="Right-angle insets">
       <img src="previews/tromino-quartets.png" alt="">
       <span class="name">Tromino Quartets<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="truchet-loops.html" data-tags="curves geometric" data-difficulty="4" data-skill="Matching curved bands">
+    <a href="truchet-loops.html" data-tags="curves geometric" data-difficulty="7" data-skill="Matching curved bands">
       <img src="previews/truchet-loops.png" alt="">
       <span class="name">Truchet Loops<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="truncated-trihexagonal.html" data-tags="geometric hexagons" data-difficulty="4" data-skill="Y-seams">
+    <a href="truncated-trihexagonal.html" data-tags="geometric hexagons" data-difficulty="7" data-skill="Y-seams">
       <img src="previews/truncated-trihexagonal.png" alt="">
       <span class="name">Truncated Trihexagonal<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="tulips.html" data-tags="classics picture flowers" data-difficulty="4" data-skill="Inset corners">
+    <a href="tulips.html" data-tags="classics picture flowers" data-difficulty="7" data-skill="Inset corners">
       <img src="previews/tulips.png" alt="">
       <span class="name">Tulips<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="tumbler.html" data-tags="illusions one geometric classics" data-difficulty="2" data-skill="Matching slanted edges">
+    <a href="tumbler.html" data-tags="illusions one geometric classics" data-difficulty="3" data-skill="Matching slanted edges">
       <img src="previews/tumbler.png" alt="">
       <span class="name">Tumbler<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="tumbling-blocks.html" data-tags="geometric one illusions diamonds classics" data-difficulty="4" data-skill="Y-seams">
+    <a href="tumbling-blocks.html" data-tags="geometric one illusions diamonds classics" data-difficulty="7" data-skill="Y-seams">
       <img src="previews/tumbling-blocks.png" alt="">
       <span class="name">Tumbling Blocks<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="turning-tiles.html" data-tags="strips rect" data-difficulty="3" data-skill="Partial seams">
+    <a href="turning-tiles.html" data-tags="strips rect" data-difficulty="6" data-skill="Partial seams">
       <img src="previews/turning-tiles.png" alt="">
       <span class="name">Turning Tiles<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="twelvefold-rhombs.html" data-tags="geometric aperiodic diamonds" data-difficulty="5" data-skill="Narrow inset diamonds">
+    <a href="twelvefold-rhombs.html" data-tags="geometric aperiodic diamonds" data-difficulty="9" data-skill="Narrow inset diamonds">
       <img src="previews/twelvefold-rhombs.png" alt="">
       <span class="name">Twelvefold Rhombs<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="twelve-ray-stars.html" data-tags="geometric stars triangle" data-difficulty="5" data-skill="Converging narrow points">
+    <a href="twelve-ray-stars.html" data-tags="geometric stars triangle" data-difficulty="9" data-skill="Converging narrow points">
       <img src="previews/twelve-ray-stars.png" alt="">
       <span class="name">Twelve-Ray Stars<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="twisted-grid.html" data-tags="geometric illusions" data-difficulty="4" data-skill="Variable-angle joins">
+    <a href="twisted-grid.html" data-tags="geometric illusions" data-difficulty="7" data-skill="Variable-angle four-way joins">
       <img src="previews/twisted-grid.png" alt="">
       <span class="name">Twisted Grid<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="umbrellas.html" data-tags="picture curves" data-difficulty="5" data-skill="Scalloped insets and hooks">
+    <a href="umbrellas.html" data-tags="picture curves" data-difficulty="10" data-skill="Scalloped insets and hooks">
       <img src="previews/umbrellas.png" alt="">
       <span class="name">Umbrellas<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="vicsek-cross.html" data-tags="geometric fractal rect square" data-difficulty="1" data-skill="Nested square blocks">
+    <a href="vicsek-cross.html" data-tags="geometric fractal rect square" data-difficulty="2" data-skill="Nested square blocks">
       <img src="previews/vicsek-cross.png" alt="">
       <span class="name">Vicsek Cross<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="vortex-keys.html" data-tags="geometric one" data-difficulty="5" data-skill="Hooked inset seams">
+    <a href="vortex-keys.html" data-tags="geometric one" data-difficulty="10" data-skill="Hooked inset seams">
       <img src="previews/vortex-keys.png" alt="">
       <span class="name">Vortex Keys<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="watermelon-wedges.html" data-tags="picture" data-difficulty="3" data-skill="Angled rind seams">
+    <a href="watermelon-wedges.html" data-tags="picture" data-difficulty="5" data-skill="Angled rind seams">
       <img src="previews/watermelon-wedges.png" alt="">
       <span class="name">Watermelon Wedges<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="weathervane.html" data-tags="stars" data-difficulty="3" data-skill="Matching triangle points">
+    <a href="weathervane.html" data-tags="stars" data-difficulty="5" data-skill="Matching triangle points">
       <img src="previews/weathervane.png" alt="">
       <span class="name">Weathervane<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="whirligig-triangles.html" data-tags="geometric one curves" data-difficulty="5" data-skill="Reversing curves at six-way joins">
+    <a href="whirligig-triangles.html" data-tags="geometric one curves" data-difficulty="10" data-skill="Reversing curves at six-way joins">
       <img src="previews/whirligig-triangles.png" alt="">
       <span class="name">Whirligig Triangles<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="winding-ways.html" data-tags="curves" data-difficulty="5" data-skill="Intersecting petal seams">
+    <a href="winding-ways.html" data-tags="curves" data-difficulty="10" data-skill="Intersecting petal seams">
       <img src="previews/winding-ways.png" alt="">
       <span class="name">Winding Ways<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="windmill-squares.html" data-tags="geometric rect square" data-difficulty="3" data-skill="Partial seams">
+    <a href="windmill-squares.html" data-tags="geometric rect square" data-difficulty="6" data-skill="Partial seams">
       <img src="previews/windmill-squares.png" alt="">
       <span class="name">Windmill Squares<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="windowpane-plaid.html" data-tags="strips rect" data-difficulty="1" data-skill="Straight strip sets">
+    <a href="windowpane-plaid.html" data-tags="strips rect" data-difficulty="2" data-skill="Straight strip sets">
       <img src="previews/windowpane-plaid.png" alt="">
       <span class="name">Windowpane Plaid<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="winter-mittens.html" data-tags="picture diamonds" data-difficulty="3" data-skill="Matched diamond points">
+    <a href="winter-mittens.html" data-tags="picture diamonds" data-difficulty="6" data-skill="Matched diamond points">
       <img src="previews/winter-mittens.png" alt="">
       <span class="name">Winter Mittens<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="wonky-star.html" data-tags="stars" data-difficulty="2" data-skill="Offset star tips">
+    <a href="wonky-star.html" data-tags="stars" data-difficulty="3" data-skill="Offset star tips">
       <img src="previews/wonky-star.png" alt="">
       <span class="name">Wonky Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="woodland-fox.html" data-tags="picture" data-difficulty="3" data-skill="Matched muzzle points">
+    <a href="woodland-fox.html" data-tags="picture" data-difficulty="5" data-skill="Matched muzzle points">
       <img src="previews/woodland-fox.png" alt="">
       <span class="name">Woodland Fox<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="woven-ribbons.html" data-tags="illusions" data-difficulty="4" data-skill="Angled inset seams">
+    <a href="woven-ribbons.html" data-tags="illusions" data-difficulty="7" data-skill="Angled inset seams">
       <img src="previews/woven-ribbons.png" alt="">
       <span class="name">Woven Ribbons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="w-pentominoes.html" data-tags="geometric one" data-difficulty="5" data-skill="Stepped inside corners">
+    <a href="w-pentominoes.html" data-tags="geometric one" data-difficulty="9" data-skill="Stepped inside corners">
       <img src="previews/w-pentominoes.png" alt="">
       <span class="name">W Pentominoes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="x-plus.html" data-tags="classics" data-difficulty="2" data-skill="Clipped corners">
+    <a href="x-plus.html" data-tags="classics" data-difficulty="3" data-skill="Clipped corners">
       <img src="previews/x-plus.png" alt="">
       <span class="name">X Plus<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="yin-yang.html" data-tags="picture curves" data-difficulty="5" data-skill="Inset circles and S-curves">
+    <a href="yin-yang.html" data-tags="picture curves" data-difficulty="10" data-skill="Inset circles and S-curves">
       <img src="previews/yin-yang.png" alt="">
       <span class="name">Yin Yang<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="zigzag-steps.html" data-tags="strips rect one" data-difficulty="1" data-skill="Staggered columns">
+    <a href="zigzag-steps.html" data-tags="strips rect one" data-difficulty="2" data-skill="Staggered columns">
       <img src="previews/zigzag-steps.png" alt="">
       <span class="name">Zigzag Steps<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="zigzag-tetrominoes.html" data-tags="geometric one" data-difficulty="4" data-skill="Mirrored inset corners">
+    <a href="zigzag-tetrominoes.html" data-tags="geometric one" data-difficulty="8" data-skill="Mirrored inset corners">
       <img src="previews/zigzag-tetrominoes.png" alt="">
       <span class="name">Zigzag Tetrominoes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="zollner-lines.html" data-tags="illusions" data-difficulty="3" data-skill="Narrow diagonal seams">
+    <a href="zollner-lines.html" data-tags="illusions" data-difficulty="6" data-skill="Narrow diagonal seams">
       <img src="previews/zollner-lines.png" alt="">
       <span class="name">Zöllner Lines<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
@@ -1275,14 +1289,15 @@ for(const [key,[name,path]] of Object.entries(tags)){
   group.insertAdjacentHTML('beforeend',`<button data-tag="${key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${name}</button>`);
 }
 const normalize=text=>text.toLowerCase().normalize('NFD').replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+const ratingMax=$('ratingGuide').querySelectorAll('li').length;
 const patterns=Array.from(document.querySelectorAll('.gallery a'),card=>{
   const {difficulty,skill}=card.dataset;
   const keys=card.dataset.tags.split(' ');
   const title=card.querySelector('.name').textContent;
   const name=normalize(title);
-  const bars=Array.from({length:5},(_,i)=>i<difficulty?'<i class="on"></i>':'<i></i>').join('');
+  const bars=Array.from({length:ratingMax},(_,i)=>i<difficulty?'<i class="on"></i>':'<i></i>').join('');
   card.insertAdjacentHTML('beforeend',`
-    <span class="skill"><span class="rating" role="img" aria-label="Difficulty ${difficulty} out of 5">${bars}${difficulty}/5</span>${skill}</span>
+    <span class="skill"><span class="rating" role="img" aria-label="Difficulty ${difficulty} out of ${ratingMax}">${bars}${difficulty}/${ratingMax}</span>${skill}</span>
     <span class="tags">${keys.map(key=>`<span>${tags[key][0]}</span>`).join('')}</span>`);
   return {card,title,name,keys,difficulty};
 });
@@ -1291,6 +1306,8 @@ const patterns=Array.from(document.querySelectorAll('.gallery a'),card=>{
 const storageKey='quilt-filters:'+location.pathname;
 let saved;
 try{saved=JSON.parse(sessionStorage.getItem(storageKey))}catch{}
+// Preserve the same approximate range for filters saved on the five-point scale.
+if(saved?.levels&&!saved.ratingMax)saved.levels=saved.levels.flatMap(n=>[String(2*n-1),String(2*n)]);
 const active=new Set(saved?.tags),levels=new Set(saved?.levels);
 search.value=saved?.query||'';
 matchMode.value=saved?.mode||'all';
@@ -1333,7 +1350,7 @@ function filterPatterns(){
   $('empty').hidden=count!==0;
   try{
     if(filters || search.value || sort.value!=='az')sessionStorage.setItem(storageKey,JSON.stringify({
-      tags:selected,levels:[...levels],query:search.value,mode:matchMode.value,sort:sort.value
+      tags:selected,levels:[...levels],ratingMax,query:search.value,mode:matchMode.value,sort:sort.value
     }));
     else sessionStorage.removeItem(storageKey);
   }catch{} // File URLs can have storage disabled.
