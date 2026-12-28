@@ -265,17 +265,22 @@ window.studioTiles=(()=>{
       });
     });
 
-  define('twisted-grid',14,14,28,'Light checks|Dark checks|Center highlights|Center shadows',
-    'fff2d5 193652 83d2bf 137988 f9b147 102946',add=>{
-      function twist([x,y]){
-        const t=1.48*Math.max(0,1-(x*x+y*y)/49)**2;
-        return [x*Math.cos(t)-y*Math.sin(t),x*Math.sin(t)+y*Math.cos(t)];
-      }
-      repeat(14,14,(i,j)=>{
-        const x=i-7,y=j-7;
-        add(rect(x,y).map(twist),(i+j)%2+(Math.hypot(x+.5,y+.5)<4?2:0));
+  function twistedGrid(slug,radius,angle,center,span){
+    const size=radius*2;
+    define(slug,size,size,span,'Light checks|Dark checks|Center highlights|Center shadows',
+      'fff2d5 193652 83d2bf 137988 f9b147 102946',add=>{
+        function twist([x,y]){
+          const t=angle*Math.max(0,1-(x*x+y*y)/(radius*radius))**2;
+          return [x*Math.cos(t)-y*Math.sin(t),x*Math.sin(t)+y*Math.cos(t)];
+        }
+        repeat(size,size,(i,j)=>{
+          const x=i-radius,y=j-radius;
+          add(rect(x,y).map(twist),(i+j)%2+(Math.hypot(x+.5,y+.5)<center?2:0));
+        });
       });
-    });
+  }
+  twistedGrid('twisted-grid',7,1.48,4,28);
+  twistedGrid('simple-twisted-grid',2,1.1,1,12);
 
   define('pleated-fans',8,8,17,'First pleats|First shadows|Second pleats|Second shadows|Fold ends',
     'efad65 a33952 b9dbd4 275075 522b55 35273e',add=>{
@@ -289,53 +294,6 @@ window.studioTiles=(()=>{
           put([a,b,c],k%2?4:shade+1);
         }
       });
-    });
-
-  const mid=([x,y],[u,v])=>[(x+u)/2,(y+v)/2];
-  define('sierpinski-triangles',8,8*r,20,'Large voids|Middle voids|Small voids|Up triangles|Down triangles',
-    '20344c 147878 e38647 ffeaab f8d07c 243247',add=>{
-      function divide(a,b,c,n,g){
-        if(n===3)return add([a,b,c],g);
-        const u=mid(a,b),v=mid(b,c),w=mid(c,a);
-        add([u,v,w],n);
-        divide(a,u,w,n+1,g); divide(u,b,v,n+1,g); divide(w,v,c,n+1,g);
-      }
-      for(let j=0;j<2;j++){
-        const x=4*j,y=8*h*j;
-        divide([x,y],[x+8,y],[x+4,y+8*h],0,3);
-        divide([x+4,y+8*h],[x+8,y],[x+12,y+8*h],0,4);
-      }
-    });
-
-  define('sierpinski-carpet',27,27,57,'Large squares|Medium squares|Small squares|Ground',
-    'f1b349 e45b45 53b9a8 173857 74b6c4 203957',add=>{
-      function divide(x,y,size,n){
-        if(size===1)return add(rect(x,y),3);
-        const w=size/3;
-        repeat(3,3,(i,j)=>{
-          if(i===1&&j===1)add(rect(x+w,y+w,w),n);
-          else divide(x+i*w,y+j*w,w,n+1);
-        });
-      }
-      divide(-13.5,-13.5,27,0);
-    });
-  tiles['sierpinski-carpet'].outlines=false;
-
-  define('fractal-pinwheels',2,1,4.4,'First slant|Second slant|Third slant|Fourth slant|Fifth slant',
-    '683477 c5526c f1ae60 f8ecc9 277e89 45254a',add=>{
-      // Subdivide a 2:1 right triangle into five similar triangles.
-      function split(o,a,b,n){
-        if(!n){
-          const angle=Math.atan2(a[1]-o[1],a[0]-o[0]);
-          return add([o,a,b],(Math.round(angle*5/pi)+5)%5);
-        }
-        const along=t=>a.map((x,i)=>x+t*(b[i]-x));
-        const m=mid(o,a),u=along(.8),v=along(.4),w=mid(o,u);
-        split(w,m,o,n-1); split(u,o,b,n-1); split(v,a,m,n-1);
-        split(w,m,u,n-1); split(v,u,m,n-1);
-      }
-      split([0,0],[2,0],[0,1],3);
-      split([2,1],[0,1],[2,0],3);
     });
 
   define('compass-roses',8,8,25,'Bright rays|Dark rays|Short rays|Sky|Corner stones',

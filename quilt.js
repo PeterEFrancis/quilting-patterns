@@ -11,7 +11,7 @@ document.body.insertAdjacentHTML('afterbegin',`<canvas id="field" aria-label="${
     <label class="row"><span>Color by</span><span class="select" data-icon="down">
       <select id="mode">
         <option value="type">Pattern</option>
-        ${pattern.visit?'<option value="shape">Shape</option>':'<option value="repeat">Repeat</option>'}
+        ${pattern.visit?`<option value="shape">${pattern.fractal?'Size':'Shape'}</option>`:'<option value="repeat">Repeat</option>'}
         <option value="random">Random</option><option value="single">Solid color</option>
       </select>
     </span></label>
@@ -79,7 +79,7 @@ const palettes={
 };
 const mode=$('mode'),palette=$('palette'),edges=$('edges'),ink=$('ink');
 const labels={
-  type:pattern.labels,shape:['Thick rhomb','Thin rhomb'],
+  type:pattern.labels,shape:pattern.shapeLabels||['Thick rhomb','Thin rhomb'],
   repeat:['Even repeats','Odd repeats'],
   random:['Color 1','Color 2','Color 3','Color 4','Color 5'],single:['All pieces']
 };
@@ -125,7 +125,7 @@ $('fold').onclick=()=>{
 const canvas=$('field'), ctx=canvas.getContext('2d',{alpha:false});
 const painted=new Map(),historyStack=[];
 let cx=0,cy=0,zoom=1,width,height,dpr,base,frame;
-const minZoom=pattern.visit ? .08 : .05;
+const minZoom=pattern.fractal ? .04 : pattern.visit ? .08 : .05;
 const W=pattern.width,H=pattern.height,pieces=[];
 function polygon(points){
   if(points instanceof Path2D) return points;
@@ -139,8 +139,8 @@ pattern.build?.((points,group)=>pieces.push({path:polygon(points),group}));
 // The same world coordinates identify pieces while painting, panning or zooming.
 function visit(left,top,right,bottom,emit){
   if(pattern.visit){
-    pattern.visit(left,top,right,bottom,(points,group,id,shape)=>
-      emit(polygon(points),group,id,0,0,shape));
+    pattern.visit(left,top,right,bottom,(points,group,id,shape,size=shape)=>
+      emit(polygon(points),group,id,0,0,size));
     return;
   }
   for(let j=Math.floor(top/H)-1;j<=Math.floor(bottom/H)+1;j++){
@@ -165,6 +165,9 @@ function colorIndex(group,id,other){
     default:return other;
   }
 }
+function pieceColor(group,id,other){
+  return painted.get(id)||colors[colorIndex(group,id,other)];
+}
 function drawSoon(){
   if(!frame) frame=requestAnimationFrame(draw);
 }
@@ -175,7 +178,7 @@ function render(c,x0,y0,sx,sy,pixelRatio,z){
   c.lineWidth=edges.checked?Math.min(2,Math.sqrt(z)*.85)*pixelRatio/sx:1.3/sx;
   visit(x0-ox/sx,y0-oy/sy,x0+ox/sx,y0+oy/sy,(path,g,id,x,y,other)=>{
     c.setTransform(sx,0,0,sy,ox+(x-x0)*sx,oy+(y-y0)*sy);
-    c.fillStyle=painted.get(id)||colors[colorIndex(g,id,other)];
+    c.fillStyle=pieceColor(g,id,other);
     if(!edges.checked)c.strokeStyle=c.fillStyle;
     c.fill(path);
     c.stroke(path);
@@ -184,6 +187,18 @@ function render(c,x0,y0,sx,sy,pixelRatio,z){
 }
 function preview(ctx,cx,cy,s,viewScale){
   const canvas=ctx.canvas,z=viewScale/base,ratio=s/viewScale;
+  // At small scales the unpainted ground needs only one fill behind the squares.
+  if(pattern.previewSquares && z<.32 && !edges.checked && !painted.size && mode.value==='type'){
+    const {walk,ground}=pattern.previewSquares;
+    const dx=canvas.width/(2*s),dy=canvas.height/(2*s);
+    ctx.fillStyle=colors[ground];
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    walk((x,y,w)=>x<=cx+dx && y<=cy+dy && x+w>=cx-dx && y+w>=cy-dy,(x,y,w,g)=>{
+      ctx.fillStyle=colors[g];
+      ctx.fillRect((x-cx+dx)*s,(y-cy+dy)*s,w*s,w*s);
+    });
+    return;
+  }
   ctx.fillStyle=colors[0];
   ctx.fillRect(0,0,canvas.width,canvas.height);
   // Rasterize one repeat for dense views without individual color overrides.
@@ -363,7 +378,7 @@ window.onresize=resize;
 resize();
 loadPalette();
 window.quiltOutput={
-  pattern,preview,
+  pattern,preview,pieceColor,
   view:()=>({cx,cy,s:base*zoom,width,height,minS:base*minZoom,maxS:base*16,limit:1e5}),
   render:(c,x,y,scale,s=base*zoom)=>render(c,x,y,scale,scale,scale/s,s/base)
 };

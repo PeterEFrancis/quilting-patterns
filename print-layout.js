@@ -12,6 +12,16 @@ window.PrintLayout=(()=>{
     for(let n=index+1;n;n=Math.floor((n-1)/26)) name=String.fromCharCode(65+(n-1)%26)+name;
     return name;
   }
+  // Keep the lettering upright and inside the finished fabric, even for
+  // rotated templates and pieces clipped by a page boundary.
+  function mark(svg,text,spot,onDesign=false){
+    if(!spot)return;
+    const {x,y,r}=spot;
+    const size=Math.min(onDesign ? .19 : .2,1.3*r/Math.max(1,.9*text.length));
+    const attrs={x,y:y+.35*size,'text-anchor':'middle','font-weight':700,'font-size':size,fill:'#111'};
+    if(onDesign)Object.assign(attrs,{stroke:'white','stroke-width':size*.18,'stroke-linejoin':'round','paint-order':'stroke'});
+    element('text',attrs,svg).textContent=text;
+  }
   // Offset in physical inches. Opposite windings inset holes, and the miter
   // limit squares off very sharp tips without rounding ordinary corners.
   function piece({rings,x,y,w,h},scale,seam){
@@ -35,7 +45,8 @@ window.PrintLayout=(()=>{
     const path=rs=>rs.map(r=>'M'+r.map(([u,v])=>
       [+(u-left).toFixed(6),+(v-top).toFixed(6)]).join('L')+'Z').join('');
     const points=cut.flat().map(([u,v])=>[u-left,v-top]);
-    return {width,height,finishedW,finishedH,cut:path(cut),stitch:seam?path(stitch):'',points};
+    const inside=stitch.map(r=>r.map(([u,v])=>[u-left,v-top]));
+    return {width,height,finishedW,finishedH,cut:path(cut),stitch:seam?path(stitch):'',points,inside};
   }
   const pad=.12,caption=.25,gap=.06,eps=1e-8;
 
@@ -129,8 +140,8 @@ window.PrintLayout=(()=>{
     const W=pageWidth-2*pad,H=pageHeight-2*pad-caption;
     const groups=[],split=[];
     pieces.forEach((item,index)=>{
-      const text=letter(index)+'   '+item.finishedW.toFixed(2)+' × '+item.finishedH.toFixed(2)+' in';
-      const choices=orientations(item,W,H).map(t=>({...t,item,text,
+      const text=item.finishedW.toFixed(2)+' × '+item.finishedH.toFixed(2)+' in';
+      const choices=orientations(item,W,H).map(t=>({...t,item,text,code:letter(index),
         w:Math.max(1.48,t.width)+2*pad,h:t.height+caption+2*pad}));
       const fits=choices.filter(t=>t.w<=pageWidth+eps && t.h<=pageHeight+eps);
       if(fits.length){
@@ -187,12 +198,15 @@ window.PrintLayout=(()=>{
     function label(svg,x,y,text){
       element('text',{x,y,'text-anchor':'middle',fill:'black'},svg).textContent=text;
     }
-    function outline(target,{item,a,b,left,top},x,y){
+    function outline(target,{item,a,b,left,top,code},x,y,frame){
       // Apply the same rigid motion to both lines. Labels stay upright.
       const group=element('g',{transform:`matrix(${a} ${b} ${-b} ${a} ${x-left} ${y-top})`,
         fill:'none',stroke:'black','stroke-width':.01,'stroke-linejoin':'round'},target);
       element('path',{d:item.cut},group);
       if(item.stitch)element('path',{d:item.stitch,'stroke-dasharray':'.06 .04'},group);
+      const rings=item.inside.map(r=>r.map(([u,v])=>[a*u-b*v+x-left,b*u+a*v+y-top]));
+      const crop=frame?[frame.x,frame.y,frame.x+frame.width,frame.y+frame.height]:[];
+      mark(target,code,PrintShapes.labelPoint(rings,...crop));
     }
     for(const sheet of layout.sheets){
       const svg=page();
@@ -217,10 +231,10 @@ window.PrintLayout=(()=>{
         element('rect',frame,element('clipPath',{id},svg));
         element('rect',{...frame,fill:'none',stroke:'#999','stroke-width':.007,'stroke-dasharray':'.06 .04'},svg);
         const crop=element('g',{'clip-path':'url(#'+id+')'},svg);
-        outline(crop,item,x+gap-c*w,y+gap-r*h);
+        outline(crop,item,x+gap-c*w,y+gap-r*h,frame);
       }
     }
     return pages;
   }
-  return {piece,fitScale,arrange,pagesFor};
+  return {piece,fitScale,arrange,pagesFor,letter,mark};
 })();

@@ -3,7 +3,7 @@
   const css=document.createElement('link'),paperStyle=document.createElement('style');
   css.rel='stylesheet';css.href='print.css';
   document.head.append(css,paperStyle);
-  await Promise.all(['print-shapes.js','print-layout.js','vendor/clipper.min.js'].map(src=>new Promise((resolve,reject)=>{
+  await Promise.all(['print-shapes.js','print-layout.js','print-guide.js','vendor/clipper.min.js'].map(src=>new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     script.src=src;script.onload=resolve;script.onerror=reject;
     document.head.append(script);
@@ -49,6 +49,7 @@
             <label><input type="radio" name="designMode" id="printToScale" checked>To scale</label>
             <label><input type="radio" name="designMode" id="printAsImage">Image only</label>
           </div>
+          <label class="printCheck"><input type="checkbox" id="printGuide" checked>Lettered assembly guide</label>
           <label class="printCheck"><input type="checkbox" id="printTemplates" checked>Tracing templates</label>
           <div id="printTraceOptions">
             <div class="printRow">
@@ -83,20 +84,20 @@
   const {Path,shape,intersects}=PrintShapes;
   const dialog=$('printOptions'),crop=$('printCrop'),image=$('printImage'),sheets=$('printSheets');
   const widthInput=$('printWidth'),heightInput=$('printHeight');
-  const design=$('printDesign'),templates=$('printTemplates'),go=$('printNow');
+  const design=$('printDesign'),guide=$('printGuide'),templates=$('printTemplates'),go=$('printNow');
   const allowance=$('printAllowance'),seamWidth=$('printSeam');
   let view,original,rect,area,drag,scale,fit=true,selected=[],plan;
   const fixed=n=>String(+n.toFixed(3));
 
-  // Collect whole shapes that touch the interior of the crop. A repeated
-  // block only needs one intersecting copy per distinct template.
+  // Collect one template per shape in the full selection. When lettering a
+  // sheet, visit every copy using the same keys, regardless of page order.
   let repeat;
-  function shapesIn({x,y,w,h}){
+  function shapesIn({x,y,w,h},mark){
     const pattern=source.pattern,found=new Map();
     if(pattern?.build){
       if(!repeat){
         repeat=[];
-        pattern.build(Object.assign(points=>repeat.push(shape(points)),{Path}));
+        pattern.build(Object.assign((points,group)=>repeat.push({...shape(points),group,index:repeat.length}),{Path}));
       }
       const W=pattern.width,H=pattern.height;
       for(const p of repeat){
@@ -104,11 +105,13 @@
         copies:for(let j=Math.ceil((y-p.y-p.h)/H);j<=(y+h-p.y)/H;j++)
           for(let i=Math.ceil((x-p.x-p.w)/W);i<=(x+w-p.x)/W;i++){
             const u=x-i*W,v=y-j*H;
+            if(mark){mark(p.key,p.rings,i*W,j*H,source.pieceColor(p.group,i+':'+j+':'+p.index,(i+j)&1));continue}
             if(intersects(p,u,v,u+w,v+h)){found.set(p.key,p);break copies}
           }
       }
     }else if(pattern?.visit){
-      pattern.visit(x,y,x+w,y+h,(points,g,id,kind)=>{
+      pattern.visit(x,y,x+w,y+h,(points,g,id,kind,size=kind)=>{
+        if(mark)return mark(kind,[points],0,0,source.pieceColor(g,id,size));
         if(found.has(kind))return;
         const p=shape(points);
         if(intersects(p,x,y,x+w,y+h))found.set(kind,p);
@@ -120,21 +123,22 @@
         if(found.has(mirror))return;
         const k=[a,b,mirror].join();
         if(!oriented.has(k))oriented.set(k,shape(HatGeometry.vertices.map(([i,j])=>[a*i+c*j,b*i+d*j])));
+        if(mark)return mark(mirror,oriented.get(k).rings,u,v,source.pieceColor(a,b,u,v,type));
         if(intersects(oriented.get(k),x-u,y-v,x+w-u,y+h-v))
           found.set(mirror,shape(HatGeometry.vertices.map(([i,j])=>[i,mirror?-j:j])));
       });
     }
-    return [...found.values()];
+    return Array.from(found,([templateKey,p])=>({...p,templateKey}));
   }
 
   function previewShapes(pieces){
     $('printShapeCount').textContent=pieces.length+' tracing template'+(pieces.length===1?'':'s');
-    $('printShapes').replaceChildren(...pieces.map(p=>{
+    $('printShapes').replaceChildren(...pieces.map((p,i)=>{
       const figure=document.createElement('figure');
       figure.innerHTML=`<svg viewBox="0 0 ${p.width} ${p.height}" style="overflow:visible">
         <path d="${p.cut}" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
         ${p.stitch?`<path d="${p.stitch}" fill="white" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`:''}
-        </svg><figcaption>${fixed(p.finishedW)} × ${fixed(p.finishedH)} in</figcaption>`;
+        </svg><figcaption><b>${PrintLayout.letter(i)}</b> · ${fixed(p.finishedW)} × ${fixed(p.finishedH)} in</figcaption>`;
       return figure;
     }));
   }
@@ -155,7 +159,8 @@
       'One full outline per distinct piece, including pieces along the edges.';
     $('printSize').hidden=$('printSizeHeading').hidden=!sized;
     $('printHint').textContent=[
-      imageOnly?'The image fits one sheet without labels or scale marks.':'',
+      imageOnly?'The image fits one sheet without scale marks.':'',
+      guide.checked?'The guide shows how the lettered pieces fit together.':'',
       imageOnly && templates.checked?'Finished size applies to templates only.':'',
       !imageOnly && design.checked && templates.checked?'Design and templates share one scale.':'',
       templates.checked?'Pieces rotate to fit the paper.':'',
@@ -171,7 +176,7 @@
     const portraitScale=sized && fitScale(pw,ph),landscapeScale=sized && fitScale(ph,pw);
     const preferWide=sized?landscapeScale>portraitScale:area.w>area.h;
     if(fit && sized)scale=Math.max(landscapeScale,portraitScale);
-    if(!design.checked && !templates.checked)return report('Choose what to print.');
+    if(!design.checked && !guide.checked && !templates.checked)return report('Choose what to print.');
     if(sized && (!Number.isFinite(scale)||scale<=0))return report('Enter a positive size.');
     if(sized && document.activeElement!==widthInput)widthInput.value=fixed(area.w*scale);
     if(sized && document.activeElement!==heightInput)heightInput.value=fixed(area.h*scale);
@@ -186,7 +191,7 @@
       const w=designScale*area.w,h=designScale*area.h;
       const cols=imageOnly?1:Math.ceil(w/bw-1e-9),rows=imageOnly?1:Math.ceil(h/bh-1e-9);
       const layout=PrintLayout.arrange(pieces,bw,bh);
-      const count=(design.checked?cols*rows:0)+layout.count;
+      const count=(design.checked?cols*rows:0)+Number(guide.checked)+layout.count;
       return {landscape,bw,bh,w,h,cols,rows,designScale,layout,count};
     }
     let choice=option(preferWide);
@@ -238,6 +243,54 @@
     crop.style.aspectRatio=String(ratio);
   }
   const clamp=(n,max=1)=>Math.max(0,Math.min(max,n));
+  let vertices;
+  function snapCorner(u,v){
+    const {cx,cy,s,width,height}=view;
+    const w=width/s,h=height/s,left=cx-w/2,top=cy-h/2;
+    const x=left+u*w,y=top+v*h;
+    let best=Infinity,point=[u,v];
+    function consider(a,b){
+      if(a<left-1e-9||a>left+w+1e-9||b<top-1e-9||b>top+h+1e-9)return;
+      const d=(a-x)**2+(b-y)**2;
+      if(d<best){
+        best=d;
+        point=[clamp((a-left)/w),clamp((b-top)/h)];
+      }
+    }
+    if(repeat){
+      // Keep arc endpoints, without the intermediate samples used for printing.
+      if(!vertices){
+        class Corners extends Path{
+          arc(x,y,r,a,b){
+            this.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));
+            this.lineTo(x+r*Math.cos(b),y+r*Math.sin(b));
+          }
+        }
+        vertices=[];
+        source.pattern.build(Object.assign(p=>{
+          for(const ring of p.rings||[p])vertices.push(...ring);
+        },{Path:Corners}));
+      }
+      // Only the nearest visible copy of each vertex can win.
+      const {width:W,height:H}=source.pattern;
+      function copy(value,target,start,length,period){
+        const first=Math.ceil((start-value-1e-9)/period);
+        const last=Math.floor((start+length-value+1e-9)/period);
+        return value+period*Math.max(first,Math.min(last,Math.round((target-value)/period)));
+      }
+      for(const [a,b] of vertices)consider(copy(a,x,left,w,W),copy(b,y,top,h,H));
+    }else{
+      // For nonrepeating patterns, expand locally until no closer vertex
+      // can lie outside the search box, even at the widest zoom.
+      for(let r=1;;r*=2){
+        shapesIn({x:x-r,y:y-r,w:2*r,h:2*r},(_,rings,tx,ty)=>{
+          for(const ring of rings)for(const [a,b] of ring)consider(a+tx,b+ty);
+        });
+        if(best<=r*r||r>=Math.max(w,h))break;
+      }
+    }
+    return point;
+  }
   const fingers=new Map();
   let frame=0,panning=false;
   function setPan(on){
@@ -247,7 +300,7 @@
     $('printSelect').setAttribute('aria-pressed',!on);
     $('printDragHint').textContent=on?
       'Drag the pattern under the fixed selection. Scroll or pinch to zoom.':
-      'Drag to select. Use the corners to resize or the center to move the selection.';
+      'Drag to select or move the center. Hold Shift while dragging a corner to snap to a vertex.';
   }
   function updateZoom(){
     $('printZoom').value=Number((100*view.s/original.s).toFixed(1))+'%';
@@ -333,14 +386,25 @@
       navigate(before.distance?after.distance/before.distance:1,before.center,after.center);
       return;
     }
-    const u=clamp(point[0]),v=clamp(point[1]),{x,y,start,move}=drag;
+    resizeSelection(point,e.shiftKey);
+  };
+  function resizeSelection(point,shift){
+    const {x,y,start,move,fresh}=drag;
+    let u=clamp(point[0]),v=clamp(point[1]);
+    if(shift&&!move&&!fresh)[u,v]=snapCorner(u,v);
     if(move){
       const w=start.r-start.l,h=start.b-start.t;
       const l=clamp(start.l+u-x,1-w),t=clamp(start.t+v-y,1-h);
       rect={l,t,r:l+w,b:t+h};
     }else rect={l:Math.min(x,u),t:Math.min(y,v),r:Math.max(x,u),b:Math.max(y,v)};
     box();
-  };
+  }
+  function shiftCorner(e){
+    if(e.key==='Shift'&&!e.repeat&&drag&&!drag.move&&!drag.fresh)
+      resizeSelection(fingers.values().next().value,e.shiftKey);
+  }
+  window.addEventListener('keydown',shiftCorner,true);
+  window.addEventListener('keyup',shiftCorner,true);
   crop.onpointerup=crop.onpointercancel=crop.onlostpointercapture=e=>{
     if(!fingers.delete(e.pointerId) || fingers.size)return;
     crop.classList.remove('grabbing');
@@ -353,7 +417,7 @@
     fit=false;scale=input.valueAsNumber/(input===widthInput?area.w:area.h);layout();
   };
   $('printFit').onclick=()=>{fit=true;layout()};
-  for(const input of [$('printPaper'),design,templates,$('printMode'),allowance,seamWidth])input.onchange=layout;
+  for(const input of [$('printPaper'),design,guide,templates,$('printMode'),allowance,seamWidth])input.onchange=layout;
   $('printFull').onclick=full;
   function open(){
     if(dialog.open)return;
@@ -442,6 +506,10 @@
           const note=cols*rows>1?`Row ${r+1}/${rows} · Column ${c+1}/${cols} · Trim at the border and join.`:'Print at 100% and verify the test square.';
           sheet(designImage(c,r),'Selected design · '+dimensions,note);
         }
+      }
+      if(guide.checked){
+        const {svg,caption}=PrintGuide.make(source.pattern,repeat,selected,area,shapesIn,plan.bw,plan.bh);
+        sheet(svg,'Assembly guide · '+caption,'Match each letter to its tracing template. Guide shown for placement only.');
       }
       for(const svg of pages)
         sheet(svg,'Tracing templates · '+dimensions+' design',plan.templateNote);

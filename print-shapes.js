@@ -128,5 +128,74 @@ window.PrintShapes=(()=>{
     }
     return sum>1e-10*dx*dy;
   }
-  return {Path,shape,intersects};
+
+  // Find a disk inside the visible part of a piece. Cropping first keeps the
+  // search local and treats the edge of the page like any other boundary.
+  function labelPoint(rings,left=-Infinity,top=-Infinity,right=Infinity,bottom=Infinity){
+    if(left>=right||top>=bottom)return null;
+    for(const [axis,edge,sign] of [[0,left,1],[1,top,1],[0,right,-1],[1,bottom,-1]])
+      if(Number.isFinite(edge))rings=rings.map(r=>clip(r,axis,edge,sign));
+    rings=rings.filter(r=>r.length>=3);
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    for(const ring of rings)for(const [x,y] of ring){
+      x0=Math.min(x0,x); x1=Math.max(x1,x);
+      y0=Math.min(y0,y); y1=Math.max(y1,y);
+    }
+    const w=(x1-x0)/2,h=(y1-y0)/2,limit=Math.min(w,h);
+    if(!(limit>0))return null;
+    let best=null;
+    function sample(x,y,cuts){
+      let inside=false,d2=Infinity;
+      for(const ring of rings){
+        let [a,b]=ring.at(-1);
+        for(const [u,v] of ring){
+          const dx=u-a,dy=v-b;
+          if((b>y)!==(v>y)){
+            const cut=a+dx*(y-b)/dy;
+            if(x<cut)inside=!inside;
+            cuts?.push(cut);
+          }
+          const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));
+          d2=Math.min(d2,(x-a-t*dx)**2+(y-b-t*dy)**2);
+          a=u;b=v;
+        }
+      }
+      const r=(inside?1:-1)*Math.sqrt(d2);
+      if(r>(best?.r||0)+limit*1e-10)best={x,y,r};
+      return r;
+    }
+    if(rings.length===1&&rings[0].length===3){
+      const [a,b,c]=rings[0],len=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+      const u=len(b,c),v=len(a,c),s=len(a,b);
+      sample(...a.map((n,i)=>(n*u+b[i]*v+c[i]*s)/(u+v+s)));
+      return best;
+    }
+    // A cell can improve on its center's signed clearance by at most its
+    // half-diagonal. Bound the work even on a long strip with many equal fits.
+    const queue=[];
+    function cell(x,y,a,b,cuts){
+      const upper=sample(x,y,cuts)+Math.hypot(a,b);
+      if(upper>0)queue.push({x,y,a,b,upper});
+    }
+    const xs=[];
+    cell(x0+w,y0+h,w,h,xs);
+    // Seed thin bands and rings that a grid of sample points can miss.
+    if(!best){
+      xs.sort((a,b)=>a-b);
+      let span=0,x;
+      for(let i=1;i<xs.length;i+=2)if(xs[i]-xs[i-1]>span){
+        span=xs[i]-xs[i-1];x=xs[i-1]+span/2;
+      }
+      if(span)sample(x,y0+h);
+    }
+    for(let i=0;i<40&&queue.length;i++){
+      let k=0;
+      for(let j=1;j<queue.length;j++)if(queue[j].upper>queue[k].upper)k=j;
+      const {x,y,a,b,upper}=queue.splice(k,1)[0];
+      if(best&&Math.min(limit,upper)<=best.r+limit*.01)break;
+      for(const u of [-a/2,a/2])for(const v of [-b/2,b/2])cell(x+u,y+v,a/2,b/2);
+    }
+    return best;
+  }
+  return {Path,shape,intersects,labelPoint};
 })();

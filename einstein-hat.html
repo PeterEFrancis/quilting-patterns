@@ -694,6 +694,7 @@ window.onresize=resize;
 resize();
 loadPalette();
 window.quiltOutput={
+  pieceColor:(a,b,x,y,type)=>painted.get(key(x,y))||colors[colorIndex(mode.value,a,b,x,y,type)],
   view:()=>({cx,cy,s:base*zoom,width,height,minS:base*.01,maxS:base*16,limit:1e6}),
   render:renderView,preview
 };
