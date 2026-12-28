@@ -18,11 +18,18 @@ window.patchwork=(()=>{
   }
   const pinwheel=blocks(2,12,['Sky','First sails','Second sails','Third sails','Fourth sails'],
     'fff5dc 27436a da5147 3b959b efad42 363140',(sew,n)=>{
+      // Blocks run clockwise from the top left. Both colorings share the seams.
+      const accent=[2,3,4,3][n],flip=[0,1,1,0][n];
       for(let i=0;i<4;i++){
-        sew([[0,0],[1,0],[1,1]],1+(n+2*(i%2))%4,i);
-        sew([[0,0],[1,1],[0,1]],0,i);
+        sew([[0,0],[1,0],[1,1]],{type:1+(n+2*(i%2))%4,alternate:(i+flip)%2},i);
+        sew([[0,0],[1,1],[0,1]],{type:0,alternate:accent},i);
       }
     });
+  pinwheel.alternate={
+    name:'Broken Dishes',id:'broken-dishes',
+    labels:['Dark triangles','Light triangles','Coral','Blue','Gold'],
+    fabric:'233956 fff3cc d65546 4e9b9b efab42 283049'
+  };
   const dash=blocks(3,14,['Ground','First dash','Second dash','Center','Alternate center'],
     'fff4d8 a32e3b 2d5264 e6b061 87aba7 463239',(sew,n)=>{
       sew(rect(1,1),3+n%2);

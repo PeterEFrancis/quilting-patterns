@@ -103,24 +103,6 @@ window.PrintLayout=(()=>{
     }
     return turns;
   }
-  function fitScale(shapes,scale,w,h,seam){
-    for(const p of shapes){
-      // At a miter limit of four, neither side can grow by more than 4 seams.
-      if(p.w*scale+8*seam<=w && p.h*scale+8*seam<=h)continue;
-      const ratio=s=>Math.min(...orientations(piece(p,s,seam),w,h).map(t=>Math.max(t.width/w,t.height/h)));
-      const factor=ratio(scale);
-      if(factor<=1)continue;
-      if(!seam){scale/=factor;continue}
-      // The allowance stays fixed as the finished piece shrinks.
-      let lo=0,hi=Math.min(scale,Math.hypot(w,h)/Math.max(p.w,p.h));
-      for(let i=0;i<18;i++){
-        const mid=(lo+hi)/2;
-        if(ratio(mid)<=1)lo=mid;else hi=mid;
-      }
-      scale=lo;
-    }
-    return scale;
-  }
   // Keep the maximal empty rectangles so a tall piece can span several rows.
   function occupy(free,{x,y,w,h}){
     const next=[];
@@ -237,5 +219,5 @@ window.PrintLayout=(()=>{
     }
     return pages;
   }
-  return {piece,fitScale,arrange,pagesFor,letter,mark};
+  return {piece,arrange,pagesFor,letter,mark};
 })();

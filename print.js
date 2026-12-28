@@ -8,12 +8,26 @@
     script.src=src;script.onload=resolve;script.onerror=reject;
     document.head.append(script);
   });
-  await Promise.all(['print-shapes.js','print-layout.js','print-guide.js','vendor/clipper.min.js'].map(load));
+  await Promise.all(['print-shapes.js','print-layout.js','print-guide.js','print-stl.js','vendor/clipper.min.js'].map(load));
 
   if(source.pattern?.build)source.setOrientations(PrintShapes.orientations(source.pattern));
   const $=id=>document.getElementById(id);
   // Portrait dimensions in millimeters, shared by layout and the print stylesheet.
   const paperSizes={letter:[215.9,279.4],a4:[210,297],a3:[297,420],a2:[420,594],a1:[594,841],a0:[841,1189]};
+  function dimension(side,axis,id){
+    return `<div class="dimension ${side}">
+      <label title="Edit finished ${axis} in inches">
+        <input id="${id}" data-axis="${axis}" type="number" min="0.001" step="any" inputmode="decimal"
+          aria-label="Finished ${axis} in inches, ${side}"> in
+      </label>
+    </div>`;
+  }
+  const widths=`
+    <option value=".125">⅛ in</option>
+    <option value=".25" selected>¼ in</option>
+    <option value=".375">⅜ in</option>
+    <option value=".5">½ in</option>
+    <option value=".625">⅝ in</option>`;
   const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></svg>';
   document.body.insertAdjacentHTML('beforeend',`
     <button class="panel" id="printOpen" aria-label="Print" title="Print pattern, templates or 3D stencils">${icon}<span>Print</span></button>
@@ -24,7 +38,6 @@
       </div>
       <div id="printMain">
         <div id="printArea">
-          <div class="printRow"><h3>Print area</h3><button class="printLink" id="printFull">Full view</button></div>
           <div class="printRow" id="printTools">
             <div role="group" aria-label="Drag tool">
               <button id="printSelect" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="3 4"/></svg>Select</button>
@@ -36,69 +49,63 @@
               <button id="printIn" aria-label="Zoom pattern in" title="Zoom in">${$('in').innerHTML}</button>
               <button id="printHome" aria-label="Reset pattern view" title="Reset pattern view">${$('home').innerHTML}</button>
             </div>
+            <button class="printLink" id="printFull">Full view</button>
           </div>
           <p id="printDragHint"></p>
-          <div id="printCrop">
+          <div id="printStage"><div id="printCrop">
             <canvas id="printImage"></canvas>
             <div id="printMask"><div id="printRect"></div></div>
+            <div id="printMeasures">
+              ${dimension('top','width','printWidth')}
+              ${dimension('bottom','width','printWidthBottom')}
+              ${dimension('left','height','printHeight')}
+              ${dimension('right','height','printHeightRight')}
+            </div>
             <i data-handle="nw"></i><i data-handle="ne"></i><i data-handle="se"></i><i data-handle="sw"></i>
             <i data-handle="move"><svg viewBox="0 0 24 24"><path d="M3 12h18M12 3v18M6 9l-3 3 3 3m12-6 3 3-3 3M9 6l3-3 3 3M9 18l3 3 3-3"/></svg></i>
+          </div></div>
+          <div id="printSize">
+            <label for="pieceScale">Scale</label>
+            <input id="pieceScale" type="range" min="-4" max="4" step=".01" value="0">
           </div>
-          <div id="printTray"><h3 id="printShapeCount"></h3><div id="printShapes"></div></div>
+          <div id="pieceSettings" class="printRow">
+            <label class="printCheck"><input type="checkbox" id="printAllowance" checked>Seam allowance</label>
+            <select id="printSeam" aria-label="Seam allowance width">${widths}</select>
+          </div>
+          <div class="pieceDimensions" id="pieceDimensions"></div>
+          <div id="printShapes" class="piecePreviews" aria-labelledby="pieceDimensions"></div>
         </div>
         <div id="printConfig">
-          <div class="printSwitch" id="printFormat" role="radiogroup" aria-label="Output">
-            <label><input type="radio" name="format" id="printSheetsMode" checked>Paper</label>
-            <label><input type="radio" name="format" id="printStl">3D print · STL</label>
-          </div>
-          <div id="paperOptions">
-            <h3>Include</h3>
+          <section id="paperOptions" aria-labelledby="paperHeading">
+            <h3 id="paperHeading">Print</h3>
+            <label class="printRow">Paper size<select id="printPaper"></select></label>
             <label class="printCheck"><input type="checkbox" id="printDesign" checked>Selected design</label>
             <div id="printMode" class="printSwitch" role="radiogroup" aria-label="Selected design output">
-              <label><input type="radio" name="designMode" id="printToScale" checked>To scale</label>
-              <label><input type="radio" name="designMode" id="printAsImage">Image only</label>
+              <label><input type="radio" name="designMode" id="printToScale">To scale</label>
+              <label><input type="radio" name="designMode" id="printAsImage" checked>Image only</label>
             </div>
             <label class="printCheck"><input type="checkbox" id="printGuide" checked>Lettered assembly guide</label>
             <label class="printCheck"><input type="checkbox" id="printTemplates" checked>Tracing templates</label>
-          </div>
-          <div id="stlOptions" hidden>
-            <h3>Stencil style</h3>
-            <div id="stlStyle" class="printSwitch" role="radiogroup" aria-label="Stencil style">
-              <label><input type="radio" name="stencil" id="stlSolid">Solid</label>
-              <label><input type="radio" name="stencil" id="stlOutline" checked>Outline</label>
+            <div class="printRow printAction">
+              <output id="printInfo"></output>
+              <button id="printNow">${icon} Print</button>
             </div>
+          </section>
+          <section id="stlOptions" aria-labelledby="stlHeading">
+            <h3 id="stlHeading">3D print</h3>
             <label class="printRow">Piece<select id="stlPiece"></select></label>
             <label class="printRow">Thickness (mm)<input id="stlThickness" type="number" value="2" min=".1" step=".1" inputmode="decimal"></label>
-          </div>
-          <div id="printTraceOptions">
-            <div class="printRow">
-              <label class="printCheck"><input type="checkbox" id="printAllowance">Seam allowance</label>
-              <label class="printCheck" hidden><input type="checkbox" id="stlAllowance" checked>Seam allowance</label>
-              <span id="stlWidthLabel" hidden>Seam allowance</span>
-              <select id="printSeam" aria-label="Seam allowance width" disabled>
-                <option value=".125">⅛ in</option>
-                <option value=".25" selected>¼ in</option>
-                <option value=".375">⅜ in</option>
-                <option value=".5">½ in</option>
-                <option value=".625">⅝ in</option>
-              </select>
+            <label class="printRow">Piece labels<select id="stlLabels">
+              <option value="raised">Raised</option>
+              <option value="inset">Inset</option>
+              <option value="off">Off</option>
+            </select></label>
+            <div class="printRow printAction">
+              <output id="stlInfo"></output>
+              <button id="stlDownload">Download STL</button>
             </div>
-            <p id="printTraceHint"></p>
-          </div>
-          <hr>
-          <div class="printRow" id="printSizeHeading"><h3 id="printSizeLabel">Finished size</h3><button id="printFit" class="printLink">Fit to page</button></div>
-          <div id="printSize">
-            <label>Width (in)<input id="printWidth" type="number" min=".01" step="any" inputmode="decimal"></label>
-            <label>Height (in)<input id="printHeight" type="number" min=".01" step="any" inputmode="decimal"></label>
-          </div>
-          <label class="printRow" id="paperChoice">Paper<select id="printPaper"></select></label>
-          <p id="printHint"></p>
+          </section>
         </div>
-      </div>
-      <div id="printFoot">
-        <output id="printInfo"></output>
-        <button id="printCancel">Cancel</button><button id="printNow">${icon} Print</button>
-        <button id="stlDownload" hidden>Download STL</button>
       </div>
     </dialog>
     <div id="printSheets"></div>`);
@@ -107,12 +114,12 @@
   for(const key of Object.keys(paperSizes))
     $('printPaper').add(new Option(key==='letter'?'US Letter':key.toUpperCase(),key));
   const dialog=$('printOptions'),crop=$('printCrop'),image=$('printImage'),sheets=$('printSheets');
-  const widthInput=$('printWidth'),heightInput=$('printHeight');
+  const slider=$('pieceScale'),measures=$('printMeasures'),sizeInputs=measures.querySelectorAll('input');
   const design=$('printDesign'),guide=$('printGuide'),templates=$('printTemplates'),go=$('printNow');
   const allowance=$('printAllowance'),seamWidth=$('printSeam');
-  const stencil=$('printStl'),outline=$('stlOutline'),pieceChoice=$('stlPiece');
+  const pieceChoice=$('stlPiece');
   const thickness=$('stlThickness'),download=$('stlDownload');
-  let view,original,rect,area,drag,scale,fit=true,selected=[],plan;
+  let view,original,rect,area,drag,scale=1,selected=[],cutPieces=[],plan,stlPlan;
   const fixed=n=>String(+n.toFixed(3));
 
   // Collect one template per shape in the full selection. When lettering a
@@ -157,103 +164,88 @@
     return Array.from(found,([templateKey,p])=>({...p,templateKey}));
   }
 
-  function previewShapes(pieces,first=0){
-    const stl=stencil.checked;
-    $('printShapeCount').textContent=pieces.length+(stl?' stencil':' tracing template')+(pieces.length===1?'':'s')+(stl?' · Outside dimensions':'');
-    $('printShapes').replaceChildren(...pieces.map((p,i)=>{
+  function previewShapes(seam){
+    const dimensions=value=>`<b>${fixed(value)} in</b><span>${fixed(value*25.4)} mm</span>`;
+    $('pieceDimensions').textContent=seam?'Overall size including seam allowance':'Overall size without seam allowance';
+    $('printShapes').replaceChildren(...cutPieces.flatMap((p,i)=>{
+      if(!p)return [];
       const figure=document.createElement('figure');
-      const size=stl?fixed(p.width*25.4)+' × '+fixed(p.height*25.4)+' mm':
-        fixed(p.finishedW)+' × '+fixed(p.finishedH)+' in';
-      const opening=stl&&outline.checked?p.stitch:'';
-      figure.innerHTML=`<svg viewBox="0 0 ${p.width} ${p.height}" style="overflow:visible">
-        <path d="${p.cut}${opening}" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
-        ${!stl&&p.stitch?`<path d="${p.stitch}" fill="white" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`:''}
-        </svg><figcaption><b>${PrintLayout.letter(first+i)}</b> · ${size}</figcaption>`;
+      const letter=PrintLayout.letter(i);
+      const shape=`<svg viewBox="0 0 ${p.width} ${p.height}" style="overflow:visible">
+        <path d="${PrintStl.preview(p,!!seam)}" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
+        </svg>`;
+      // Match the measurement guides to the outer cut path, including pointed corners.
+      const factor=Math.min(68/p.width,48/p.height);
+      figure.innerHTML=`<div class="pieceDiagram">
+        <b>${letter}</b>
+        <div class="pieceBounds" style="width:${p.width*factor}px;height:${p.height*factor}px">${shape}</div>
+      </div>
+      <figcaption>
+        <span>Width</span>${dimensions(p.width)}
+        <span>Height</span>${dimensions(p.height)}
+      </figcaption>`;
       return figure;
     }));
   }
   function report(message){
     $('printInfo').textContent=message;
-    go.disabled=!plan||stencil.checked;
-    download.disabled=!plan||!stencil.checked;
+    go.disabled=!plan;
   }
-  function sizeTarget(){
-    return stencil.checked && pieceChoice.value!=='' ? selected[Number(pieceChoice.value)] : area;
+  function reportStencil(message){
+    $('stlInfo').textContent=message;
+    download.disabled=!stlPlan;
   }
-  function sizeInputs(){
-    const target=sizeTarget();
-    if(document.activeElement!==widthInput)widthInput.value=fixed(target.w*scale);
-    if(document.activeElement!==heightInput)heightInput.value=fixed(target.h*scale);
+  function measure(){
+    if(!scale)return;
+    const {l,t,r,b}=rect;
+    const width=fixed((r-l)*view.width*scale/view.s),height=fixed((b-t)*view.height*scale/view.s);
+    slider.setAttribute('aria-valuetext',width+' by '+height+' inches finished');
+    for(const input of sizeInputs){
+      if(document.activeElement!==input)input.value=input.dataset.axis==='width'?width:height;
+      input.style.width=Math.max(1,input.value.length)+'ch';
+    }
+  }
+  function showScale(){
+    measure();
+    // Equal slider distances double the physical size of every piece.
+    const position=Math.log2(scale);
+    slider.min=Math.min(+slider.min,Math.floor(position));
+    slider.max=Math.max(+slider.max,Math.ceil(position));
+    slider.value=position;
   }
   function stencilLayout(){
-    const seam=outline.checked||$('stlAllowance').checked?Number(seamWidth.value):0;
-    seamWidth.disabled=!seam;
-    $('stlWidthLabel').hidden=!outline.checked;
-    $('stlAllowance').parentElement.hidden=outline.checked;
-    $('printTraceHint').textContent=outline.checked?
-      'Cut along the outside edge. Trace the inside edge to mark the stitch line.':
-      seam?'Cut along the outside edge, including the seam allowance.':'Trace the finished piece without a seam allowance.';
+    stlPlan=null;
     const all=selected.length>1 && pieceChoice.value==='',first=Number(pieceChoice.value);
     const shapes=all?selected:selected.slice(first,first+1);
-    $('printSizeLabel').textContent=all?'Finished design size':'Piece '+PrintLayout.letter(first)+' · finished size';
-    $('printHint').textContent='Changing either dimension scales all pieces together. Import the STL in millimeters at 100%.';
+    const pieces=all?cutPieces:cutPieces.slice(first,first+1);
     download.textContent=all?'Download ZIP':'Download STL';
-    $('printTray').hidden=true;
-    if(!shapes.length)return report('Select an area containing a piece.');
-    if(!Number.isFinite(scale)||scale<=0)return report('Enter a positive size.');
-    sizeInputs();
-    if(shapes.some(p=>Math.max(p.w,p.h)*scale>10000))return report('Choose a smaller stencil size.');
-    const pieces=shapes.map(p=>PrintLayout.piece(p,scale,seam));
-    $('printTray').hidden=false;
-    previewShapes(pieces,first);
-    if(!thickness.validity.valid||!thickness.value)return report('Enter a thickness in steps of 0.1 mm.');
-    plan={pieces,first,thickness:thickness.valueAsNumber,outline:outline.checked};
-    report(pieces.length===1?'1 STL file':pieces.length+' STL files in a ZIP');
+    if(!shapes.length)return reportStencil('Select an area containing a piece.');
+    if(!Number.isFinite(scale)||scale<=0)return reportStencil('Enter a positive size.');
+    if(shapes.some(p=>Math.max(p.w,p.h)*scale>10000))return reportStencil('Choose a smaller stencil size.');
+    if(!thickness.validity.valid||!thickness.value)return reportStencil('Enter a thickness in steps of 0.1 mm.');
+    const title=source.pattern?.alternate&&$('mode').value==='alternate'?source.pattern.alternate.name:document.title;
+    stlPlan={pieces,first,thickness:thickness.valueAsNumber,outline:allowance.checked,labels:$('stlLabels').value,title};
+    reportStencil(pieces.length===1?'1 STL file':pieces.length+' STL files in a ZIP');
   }
   function layout(){
-    plan=null;
-    const stl=stencil.checked;
-    $('paperOptions').hidden=$('paperChoice').hidden=$('printFit').hidden=go.hidden=stl;
-    $('stlOptions').hidden=download.hidden=!stl;
-    allowance.parentElement.hidden=stl;
-    $('printTraceOptions').hidden=$('printTray').hidden=!stl&&!templates.checked;
-    const imageOnly=design.checked && $('printAsImage').checked;
-    const sized=stl||templates.checked || (design.checked && !imageOnly);
-    $('printSize').hidden=$('printSizeHeading').hidden=!sized;
-    if(stl)return stencilLayout();
-    $('printSizeLabel').textContent='Finished size';
-    $('stlWidthLabel').hidden=$('stlAllowance').parentElement.hidden=true;
-    const seam=templates.checked && allowance.checked?Number(seamWidth.value):0;
+    showScale();
+    const seam=allowance.checked?Number(seamWidth.value):0;
     seamWidth.disabled=!seam;
-    $('printMode').hidden=!design.checked;
-    $('printTraceHint').textContent=seam?
-      'Cut on the solid line. Stitch on the dashed line. Labels show finished sizes.':
-      'One full outline per distinct piece, including pieces along the edges.';
-    $('printHint').textContent=[
-      imageOnly?'The image fits one sheet without scale marks.':'',
-      guide.checked?'The guide shows how the lettered pieces fit together.':'',
-      imageOnly && templates.checked?'Finished size applies to templates only.':'',
-      !imageOnly && design.checked && templates.checked?'Design and templates share one scale.':'',
-      templates.checked?'Pieces rotate to fit the paper.':'',
-      sized?'Large prints span multiple sheets. Print at 100% and check the 1-inch square.':''
-    ].filter(Boolean).join(' ');
     const paper=$('printPaper').value;
     const [pw,ph]=paperSizes[paper].map(mm=>mm/25.4);
-    // Keep a full template on one page even when the crop clips most of it.
-    function fitScale(w,h){
-      const size=Math.min((w-1.04)/area.w,(h-2.36)/area.h);
-      return templates.checked?PrintLayout.fitScale(selected,size,w-1.29,h-2.86,seam):size;
-    }
-    const portraitScale=sized && fitScale(pw,ph),landscapeScale=sized && fitScale(ph,pw);
-    const preferWide=sized?landscapeScale>portraitScale:area.w>area.h;
-    if(fit && sized)scale=Math.max(landscapeScale,portraitScale);
+    // Both exports use the same cut paths. Skip sizes beyond both output limits.
+    const maxSize=Math.max(10000,500*Math.hypot(pw,ph));
+    cutPieces=selected.map(p=>Math.max(p.w,p.h)*scale<=maxSize?PrintLayout.piece(p,scale,seam):null);
+    previewShapes(seam);
+    stencilLayout();
+    plan=null;
+    const imageOnly=design.checked && $('printAsImage').checked;
+    $('printMode').hidden=!design.checked;
     if(!design.checked && !guide.checked && !templates.checked)return report('Choose what to print.');
-    if(sized && (!Number.isFinite(scale)||scale<=0))return report('Enter a positive size.');
-    if(sized)sizeInputs();
     const tooLarge='Over 500 sheets. Choose a smaller size or a larger selection.';
     if(templates.checked && selected.some(p=>Math.max(p.w,p.h)*scale>500*Math.hypot(pw,ph)))
       return report(tooLarge);
-    const pieces=templates.checked?selected.map(p=>PrintLayout.piece(p,scale,seam)):[];
+    const pieces=templates.checked?cutPieces:[];
     function option(landscape){
       // Half-inch margins, a measured header and a little rounding clearance.
       const bw=(landscape?ph:pw)-1.04,bh=(landscape?pw:ph)-2.36;
@@ -264,24 +256,21 @@
       const count=(design.checked?cols*rows:0)+Number(guide.checked)+layout.count;
       return {landscape,bw,bh,w,h,cols,rows,designScale,layout,count};
     }
+    const preferWide=area.w>area.h;
     let choice=option(preferWide);
-    if(choice.layout.count>1){
+    if(choice.layout.count>1||choice.cols*choice.rows>1){
       const other=option(!preferWide);
-      // Keep the requested scale and avoid adding sheets to the design.
-      if((!design.checked || other.cols*other.rows<=choice.cols*choice.rows) &&
-         (other.layout.split.length<choice.layout.split.length ||
-          (other.layout.split.length===choice.layout.split.length && other.count<choice.count)))choice=other;
+      if(other.count<choice.count || (other.count===choice.count &&
+         other.layout.split.length<choice.layout.split.length))choice=other;
     }
     const {landscape,bw,bh,w,h,cols,rows,designScale,layout:placement,count}=choice;
     if((design.checked && cols*rows>500) || placement.split.some(t=>t.cols*t.rows>500))
       return report(tooLarge);
     if(!count)return report('Select an area containing a piece.');
-    if(templates.checked)previewShapes(pieces);
-    const pages=PrintLayout.pagesFor(pieces,bw,bh,placement);
     const templateNote=seam?
-      seamWidth.selectedOptions[0].text+' allowance · Solid cut line · Dashed stitch line · Finished sizes · Print at 100%':
-      'Finished size · No seam allowance · Print at 100%';
-    plan={paper,landscape,bw,bh,w,h,cols,rows,pages,count,imageOnly,designScale,templateNote};
+      seamWidth.selectedOptions[0].text+' allowance · Solid cut line · Dashed stitch line · Finished sizes · Print at actual size':
+      'Finished size · No seam allowance · Print at actual size';
+    plan={paper,landscape,bw,bh,w,h,cols,rows,pieces,placement,count,imageOnly,designScale,templateNote};
     report(count+' sheet'+(count===1?'':'s')+' · '+(landscape?'Landscape':'Portrait'));
   }
   function select(){
@@ -300,6 +289,9 @@
   function box(){
     const {l,t,r,b}=rect,percent=n=>n*100+'%';
     Object.assign($('printRect').style,{left:percent(l),top:percent(t),width:percent(r-l),height:percent(b-t)});
+    for(const [key,value] of Object.entries({l,t,r:1-r,b:1-b}))
+      measures.style.setProperty('--'+key,percent(value));
+    measure();
     for(const node of crop.querySelectorAll('i')){
       const key=node.dataset.handle,mid=key==='move';
       node.style.left=percent(mid?(l+r)/2:key.includes('w')?l:r);
@@ -310,24 +302,26 @@
   function full(){
     rect={l:0,t:0,r:1,b:1};
     setPan(false);
-    if(!stencil.checked)fit=true;
     box();select();
   }
   function sizeCrop(){
     const ratio=view.width/view.height;
-    const maxH=innerWidth<=740 ? innerHeight*.43 : Math.max(185,innerHeight*.94-419);
-    crop.style.width=Math.min(crop.parentElement.clientWidth-44,ratio*maxH)+'px';
+    const maxH=innerWidth<=740 ? innerHeight*.34 : Math.max(190,innerHeight*.94-465);
+    crop.style.width=Math.min(crop.parentElement.clientWidth-76,ratio*maxH)+'px';
     crop.style.aspectRatio=String(ratio);
   }
   const clamp=(n,max=1)=>Math.max(0,Math.min(max,n));
   let vertices;
-  function snapCorner(u,v){
+  function snapVertex(u,v,halfW=0,halfH=0){
     const {cx,cy,s,width,height}=view;
     const w=width/s,h=height/s,left=cx-w/2,top=cy-h/2;
     const x=left+u*w,y=top+v*h;
+    // A snapped center must leave room for the whole selection.
+    const minX=left+w*halfW,maxX=left+w*(1-halfW);
+    const minY=top+h*halfH,maxY=top+h*(1-halfH);
     let best=Infinity,point=[u,v];
     function consider(a,b){
-      if(a<left-1e-9||a>left+w+1e-9||b<top-1e-9||b>top+h+1e-9)return;
+      if(a<minX-1e-9||a>maxX+1e-9||b<minY-1e-9||b>maxY+1e-9)return;
       const d=(a-x)**2+(b-y)**2;
       if(d<best){
         best=d;
@@ -350,20 +344,21 @@
       }
       // Only the nearest visible copy of each vertex can win.
       const {width:W,height:H}=source.pattern;
-      function copy(value,target,start,length,period){
+      function copy(value,target,start,end,period){
         const first=Math.ceil((start-value-1e-9)/period);
-        const last=Math.floor((start+length-value+1e-9)/period);
+        const last=Math.floor((end-value+1e-9)/period);
         return value+period*Math.max(first,Math.min(last,Math.round((target-value)/period)));
       }
-      for(const [a,b] of vertices)consider(copy(a,x,left,w,W),copy(b,y,top,h,H));
+      for(const [a,b] of vertices)consider(copy(a,x,minX,maxX,W),copy(b,y,minY,maxY,H));
     }else{
       // For nonrepeating patterns, expand locally until no closer vertex
       // can lie outside the search box, even at the widest zoom.
       for(let r=1;;r*=2){
-        shapesIn({x:x-r,y:y-r,w:2*r,h:2*r},(_,rings,tx,ty)=>{
+        const l=Math.max(minX,x-r),t=Math.max(minY,y-r);
+        shapesIn({x:l,y:t,w:Math.min(maxX,x+r)-l,h:Math.min(maxY,y+r)-t},(_,rings,tx,ty)=>{
           for(const ring of rings)for(const [a,b] of ring)consider(a+tx,b+ty);
         });
-        if(best<=r*r||r>=Math.max(w,h))break;
+        if(best<=r*r||r>=Math.max(maxX-minX,maxY-minY))break;
       }
     }
     return point;
@@ -377,7 +372,7 @@
     $('printSelect').setAttribute('aria-pressed',!on);
     $('printDragHint').textContent=on?
       'Drag the pattern under the fixed selection. Scroll or pinch to zoom.':
-      'Drag to select or move the center. Hold Shift while dragging a corner to snap to a vertex.';
+      'Drag to select. Hold Shift while dragging a corner or the center to snap to a vertex.';
   }
   function updateZoom(){
     $('printZoom').value=Number((100*view.s/original.s).toFixed(1))+'%';
@@ -398,14 +393,15 @@
   // the cursor (or pinch midpoint) as the independent print view moves.
   function navigate(factor,[x,y]=[(rect.l+rect.r)/2,(rect.t+rect.b)/2],[u,v]=[x,y]){
     if(drag)return;
+    if(measures.contains(document.activeElement))document.activeElement.blur();
     if(!panning)setPan(true);
     const {s,width,height,limit}=view;
     const next=Math.max(view.minS,Math.min(view.maxS,s*factor));
     const bound=n=>Math.max(-limit,Math.min(limit,n));
     view.cx=bound(view.cx+width*((x-.5)/s-(u-.5)/next));
     view.cy=bound(view.cy+height*((y-.5)/s-(v-.5)/next));
-    if(!fit)scale*=next/s;
     view.s=next;
+    measure();
     refresh();
   }
   $('printSelect').onclick=()=>setPan(false);
@@ -413,7 +409,6 @@
   $('printOut').onclick=()=>navigate(.8);
   $('printIn').onclick=()=>navigate(1.25);
   $('printHome').onclick=()=>{
-    if(!fit)scale*=original.s/view.s;
     view={...original};
     refresh();
   };
@@ -437,7 +432,8 @@
     return {center:[(x+u)/2,(y+v)/2],distance:Math.hypot((x-u)*view.width,(y-v)*view.height)};
   }
   crop.onpointerdown=e=>{
-    if(e.button!==0 || fingers.size>=2)return;
+    if(e.button!==0 || fingers.size>=2 || measures.contains(e.target))return;
+    if(measures.contains(document.activeElement))document.activeElement.blur();
     e.preventDefault();
     crop.setPointerCapture(e.pointerId);
     fingers.set(e.pointerId,pointer(e));
@@ -468,20 +464,26 @@
   function resizeSelection(point,shift){
     const {x,y,start,move,fresh}=drag;
     let u=clamp(point[0]),v=clamp(point[1]);
-    if(shift&&!move&&!fresh)[u,v]=snapCorner(u,v);
     if(move){
       const w=start.r-start.l,h=start.b-start.t;
-      const l=clamp(start.l+u-x,1-w),t=clamp(start.t+v-y,1-h);
+      let l=clamp(start.l+u-x,1-w),t=clamp(start.t+v-y,1-h);
+      if(shift){
+        const [cx,cy]=snapVertex(l+w/2,t+h/2,w/2,h/2);
+        l=clamp(cx-w/2,1-w);t=clamp(cy-h/2,1-h);
+      }
       rect={l,t,r:l+w,b:t+h};
-    }else rect={l:Math.min(x,u),t:Math.min(y,v),r:Math.max(x,u),b:Math.max(y,v)};
+    }else{
+      if(shift&&!fresh)[u,v]=snapVertex(u,v);
+      rect={l:Math.min(x,u),t:Math.min(y,v),r:Math.max(x,u),b:Math.max(y,v)};
+    }
     box();
   }
-  function shiftCorner(e){
-    if(e.key==='Shift'&&!e.repeat&&drag&&!drag.move&&!drag.fresh)
+  function shiftSnap(e){
+    if(e.key==='Shift'&&!e.repeat&&drag&&!drag.fresh)
       resizeSelection(fingers.values().next().value,e.shiftKey);
   }
-  window.addEventListener('keydown',shiftCorner,true);
-  window.addEventListener('keyup',shiftCorner,true);
+  window.addEventListener('keydown',shiftSnap,true);
+  window.addEventListener('keyup',shiftSnap,true);
   crop.onpointerup=crop.onpointercancel=crop.onlostpointercapture=e=>{
     if(!fingers.delete(e.pointerId) || fingers.size)return;
     crop.classList.remove('grabbing');
@@ -490,18 +492,27 @@
     else if(drag.fresh && rect!==drag.start)setPan(true);
     drag=null;box();select();
   };
-  for(const input of [widthInput,heightInput])input.oninput=()=>{
-    const target=sizeTarget();
-    fit=false;scale=input.valueAsNumber/(input===widthInput?target.w:target.h);layout();
-  };
-  $('printFit').onclick=()=>{fit=true;layout()};
-  for(const input of [$('printPaper'),design,guide,templates,$('printMode'),allowance,seamWidth,
-    $('stlStyle'),$('stlAllowance'),pieceChoice])input.onchange=layout;
-  thickness.oninput=layout;
-  $('printFormat').onchange=()=>{
-    if(stencil.checked)fit=false;
+  for(const input of sizeInputs){
+    input.onfocus=()=>input.select();
+    input.oninput=()=>{
+      if(!input.validity.valid||!input.value){
+        plan=stlPlan=null;
+        reportStencil('Enter a positive finished size.');
+        return report('Enter a positive finished size.');
+      }
+      scale=input.valueAsNumber/(input.dataset.axis==='width'?area.w:area.h);
+      layout();
+    };
+    input.onblur=()=>{if(!input.validity.valid||!input.value)layout();else measure()};
+  }
+  slider.oninput=()=>{
+    scale=2**slider.valueAsNumber;
     layout();
   };
+  for(const input of [$('printPaper'),design,guide,templates,$('printMode'),allowance,seamWidth])
+    input.onchange=layout;
+  pieceChoice.onchange=$('stlLabels').onchange=stencilLayout;
+  thickness.oninput=stencilLayout;
   $('printFull').onclick=full;
   function open(){
     if(dialog.open)return;
@@ -512,10 +523,11 @@
     image.width=canvas.width;image.height=canvas.height;
     image.getContext('2d').drawImage(canvas,0,0);
     dialog.showModal();
-    sizeCrop();full();$('printMain').scrollTop=0;
+    sizeCrop();full();
+    $('printMain').scrollTop=$('printArea').scrollTop=$('printConfig').scrollTop=0;
   }
   $('printOpen').onclick=open;
-  $('printClose').onclick=$('printCancel').onclick=()=>dialog.close();
+  $('printClose').onclick=()=>dialog.close();
   dialog.onclose=()=>{
     cancelAnimationFrame(frame);frame=0;
     source.closePreview?.();
@@ -526,10 +538,7 @@
   window.addEventListener('keydown',e=>{
     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='p'){
       e.preventDefault();
-      if(dialog.open){
-        if(stencil.checked)$('printSheetsMode').click();
-        else go.click();
-      }else open();
+      if(dialog.open)go.click();else open();
     }
     if(dialog.open)e.stopImmediatePropagation();
   },true);
@@ -540,8 +549,6 @@
     page.innerHTML=`<div class="paperHead">
       <div><strong>${document.title}</strong>${label}<br><small>${note}</small></div>
       <small>Sheet ${sheets.childElementCount+1} of ${plan.count}</small>
-      <svg viewBox="0 0 102 102"><rect x="3" y="3" width="96" height="96" stroke="#111" stroke-width="1"/>
-        <text x="51" y="56" text-anchor="middle" fill="#111" font-size="14" font-weight="bold">1 inch</text></svg>
       </div><div class="paperBody" style="height:${plan.bh}in"></div>`;
     page.lastChild.append(body);
     sheets.append(page);
@@ -579,26 +586,26 @@
   download.onclick=async()=>{
     if(fingers.size)return;
     if(frame){cancelAnimationFrame(frame);drawView()}
-    if(!plan||download.disabled)return;
-    const current=plan;
+    if(!stlPlan||download.disabled)return;
+    const current=stlPlan;
     download.disabled=true;
     try{
-      exporter??=Promise.all(['vendor/earcut.min.js','vendor/fflate.min.js','print-stl.js'].map(load));
+      exporter??=Promise.all(['vendor/earcut.min.js','vendor/fflate.min.js','print-labels.js'].map(load));
       await exporter;
-      if(!dialog.open||plan!==current)return;
+      if(!dialog.open||stlPlan!==current)return;
       PrintStl.download(current);
     }catch(error){
       exporter=null;
-      report('Could not export the stencil. Check the size or try a different allowance.');
+      reportStencil('Could not export the stencil. Check the size or try a different allowance.');
       console.error(error);
-    }finally{if(plan===current)download.disabled=false}
+    }finally{if(stlPlan===current)download.disabled=false}
   };
   go.onclick=async()=>{
     if(fingers.size)return;
     if(frame){cancelAnimationFrame(frame);drawView()}
     if(!plan||go.disabled)return;
     go.disabled=true;
-    const {paper,landscape,cols,rows,pages,imageOnly}=plan;
+    const {paper,landscape,cols,rows,pieces,placement,imageOnly}=plan;
     const [short,long]=paperSizes[paper];
     const [width,height]=landscape?[long,short]:[short,long];
     paperStyle.textContent=`@page{size:${width}mm ${height}mm;margin:.5in}`;
@@ -613,7 +620,7 @@
         sheets.append(page);
       }else if(design.checked){
         for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-          const note=cols*rows>1?`Row ${r+1}/${rows} · Column ${c+1}/${cols} · Trim at the border and join.`:'Print at 100% and verify the test square.';
+          const note=cols*rows>1?`Row ${r+1}/${rows} · Column ${c+1}/${cols} · Trim at the border and join.`:'';
           sheet(designImage(c,r),'Selected design · '+dimensions,note);
         }
       }
@@ -622,7 +629,7 @@
         sheet(svg,'Assembly guide · '+caption,source.pattern?.guideNote||
           'Match each letter to its tracing template. Guide shown for placement only.');
       }
-      for(const svg of pages)
+      for(const svg of PrintLayout.pagesFor(pieces,plan.bw,plan.bh,placement))
         sheet(svg,'Tracing templates · '+dimensions+' design',plan.templateNote);
       await Promise.all(Array.from(sheets.querySelectorAll('img'),i=>i.decode()));
       if(!dialog.open){cleanup();return}

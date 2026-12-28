@@ -272,10 +272,6 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/bow-tie.png" alt="">
       <span class="name">Bow Tie<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="broken-dishes.html" data-tags="classics triangle one" data-difficulty="4" data-skill="Matching diagonal points">
-      <img src="previews/broken-dishes.png" alt="">
-      <span class="name">Broken Dishes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
-    </a>
     <a href="bubble-bath.html" data-tags="geometric curves" data-difficulty="10" data-skill="Tangent circle insets">
       <img src="previews/bubble-bath.png" alt="">
       <span class="name">Bubble Bath<svg aria-hidden="true"><use href="#arrow"/></svg></span>
@@ -884,9 +880,9 @@ a:hover .name svg,a:focus-visible .name svg{background:#2458c6;color:white}
       <img src="previews/pine-forest.png" alt="">
       <span class="name">Pine Forest<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
-    <a href="pinwheel.html" data-tags="classics triangle one" data-difficulty="4" data-skill="Four points at the center">
+    <a href="pinwheel.html" data-alternate="broken-dishes" data-tags="classics triangle one" data-difficulty="4" data-skill="Four points at the center">
       <img src="previews/pinwheel.png" alt="">
-      <span class="name">Pinwheel<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      <span class="name">Pinwheel / Broken Dishes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
     </a>
     <a href="pinwheel-pentominoes.html" data-tags="geometric" data-difficulty="9" data-skill="Offset inside corners">
       <img src="previews/pinwheel-pentominoes.png" alt="">
@@ -1363,6 +1359,12 @@ function filterPatterns(){
       (levels.size>0 && !levels.has(difficulty)) ||
       (selected.length>0 && !(any?selected.some(match):selected.every(match)));
     if(!card.hidden)count++;
+    if(card.dataset.alternate&&!card.hidden){
+      const slug=card.getAttribute('href').split('.')[0],alt=card.dataset.alternate;
+      const useAlt=terms.some(term=>!normalize(slug).includes(term));
+      card.setAttribute('href',slug+'.html'+(useAlt?'#'+alt:''));
+      card.querySelector('img').src='previews/'+(useAlt?alt:slug)+'.png';
+    }
   }
   for(const button of document.querySelectorAll('[data-tag]'))
     button.setAttribute('aria-pressed',active.has(button.dataset.tag));

@@ -4,24 +4,40 @@
 #printOptions[open]{display:flex;flex-direction:column}
 #printOptions button{height:34px}
 #printOptions button:focus-visible,#printOptions input:focus-visible{outline:2px solid var(--blue)}
-#printTitle,#printFoot,.printRow,.printCheck{display:flex;align-items:center;gap:10px}
-#printTitle,#printFoot{padding:14px 22px;justify-content:space-between;flex:none}
+#printTitle,.printRow,.printCheck{display:flex;align-items:center;gap:10px}
+#printTitle{padding:14px 22px;justify-content:space-between;flex:none}
 #printTitle{border-bottom:1px solid var(--line)}
 #printTitle h2{margin:0;font-size:19px;letter-spacing:-.5px}
-#printMain{display:grid;grid-template-columns:minmax(0,1fr) 305px;overflow:auto}
-#printArea{background:#f2f4f7;padding:16px 22px 22px;min-width:0}
+#printMain{display:grid;grid-template-columns:minmax(0,1fr) 328px;overflow:hidden;min-height:0}
+#printArea{--surface:#f2f4f7;overflow:auto;background:var(--surface);padding:16px 22px 19px;min-width:0}
 #printOptions h3{font-size:15px;margin:0}
 #printOptions p{font-size:13px;line-height:1.45;color:#53617a;margin:5px 0 12px}
 .printRow{justify-content:space-between}
 #printOptions .printLink{color:var(--blue);font-size:13px;padding:0 6px}
-#printTools{margin:4px 0 8px;flex-wrap:wrap;gap:6px}
+#printTools{margin:0 0 8px;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+#printTools>div+div{margin-left:auto}
 #printTools>div{display:flex;align-items:center;background:white;border:1px solid var(--line);border-radius:10px;padding:3px}
 #printTools button{font-size:13px;border-radius:7px;height:31px;min-width:31px}
 #printTools button[aria-pressed]{padding:0 12px;gap:6px}
 #printTools button[aria-pressed=true]{color:white;background:var(--blue)}
 #printZoom{min-width:56px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
 #printHome{margin-left:4px}
+#printStage{padding:36px 0}
 #printCrop{position:relative;margin:0 auto;touch-action:none;cursor:crosshair;isolation:isolate}
+#printMeasures{position:absolute;inset:0;pointer-events:none;font-size:13px;font-variant-numeric:tabular-nums}
+.dimension{position:absolute;display:grid;place-items:center;color:#324666}
+.dimension:is(.top,.bottom){left:var(--l);right:var(--r);height:10px;border-inline:1px solid #9daac0;background:linear-gradient(#b4c0d1,#b4c0d1) center/100% 1px no-repeat}
+.dimension:is(.left,.right){top:var(--t);bottom:var(--b);width:10px;border-block:1px solid #9daac0;background:linear-gradient(#b4c0d1,#b4c0d1) center/1px 100% no-repeat}
+.dimension.top{top:-27px}
+.dimension.bottom{bottom:-27px}
+.dimension.left{left:-27px}
+.dimension.right{right:-27px}
+.dimension label{position:absolute;display:flex;gap:3px;align-items:baseline;white-space:nowrap;border-radius:6px;padding:3px 7px;background:var(--surface);pointer-events:auto;cursor:text}
+.dimension.left label{transform:rotate(-90deg)}
+.dimension.right label{transform:rotate(90deg)}
+.dimension label:is(:hover,:focus-within){background:white;box-shadow:0 0 0 1px var(--blue)}
+#printOptions .dimension input{appearance:textfield;background:none;font:inherit;font-weight:650;font-variant-numeric:tabular-nums;padding:0;border:0;color:var(--ink);cursor:text;outline:0}
+.dimension input::-webkit-inner-spin-button,.dimension input::-webkit-outer-spin-button{appearance:none;margin:0}
 #printCrop.panning{cursor:grab}
 #printCrop.panning i{display:none}
 #printCrop.grabbing{cursor:grabbing}
@@ -32,52 +48,68 @@
 #printCrop i::before{content:"";position:absolute;inset:-8px}
 #printCrop [data-handle="ne"],#printCrop [data-handle="sw"]{cursor:nesw-resize}
 #printCrop [data-handle="move"]{background:#fff;color:var(--ink);width:30px;height:30px;display:grid;place-items:center;cursor:move}
-#printConfig{padding:21px 22px}
-.printCheck{margin:12px 0;cursor:pointer}
+#printConfig{overflow:auto;min-width:0}
+#printConfig section{padding:14px 20px}
+#printConfig section+section{border-top:1px solid var(--line)}
+#printConfig h3{font-size:17px;letter-spacing:-.35px;margin-bottom:9px}
+#printConfig .printRow{margin:7px 0}
+#printConfig .printRow .printCheck{margin:0}
+#printConfig .printRow.printAction{margin:10px 0 0}
+.printCheck{margin:9px 0;cursor:pointer}
 .printCheck input{height:17px;width:17px;margin:0;accent-color:var(--blue)}
-.printSwitch{display:flex;margin:0 0 16px;padding:3px;gap:3px;background:#edf0f5;border-radius:10px}
+.printSwitch{display:flex;margin:0 0 8px;padding:3px;gap:3px;background:#edf0f5;border-radius:10px}
 .printSwitch label{position:relative;flex:1;text-align:center;padding:7px 2px;font-size:13px;border-radius:7px;color:#4d5c75}
 .printSwitch input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0}
 .printSwitch label:has(:checked){background:white;color:var(--blue);box-shadow:0 1px 4px #19284820;font-weight:600}
 .printSwitch label:has(:focus-visible){outline:2px solid var(--blue)}
-#printConfig hr{border:0;border-top:1px solid var(--line);margin:17px 0 13px}
-#printConfig select{appearance:auto;width:163px;padding:0 6px}
-#printMode,#paperOptions:not([hidden])~#printTraceOptions{margin-left:26px}
-#stlStyle{margin-top:10px}
-#stlOptions .printRow{margin-bottom:12px}
-#stlOptions select{width:142px}
-#stlThickness{width:76px;height:32px;border:1px solid var(--line);border-radius:7px;padding:0 8px;cursor:text}
-#printOptions:has(#printStl:checked) #printShapes svg{fill:#8eb3fa}
-#printTraceOptions .printCheck{margin:0}
-#printTraceOptions #printSeam{width:76px;height:32px}
-#printSeam:disabled{opacity:.55;cursor:default}
-#printSize{display:flex;gap:12px;margin:6px 0 13px}
-#printSize label{font-size:12px;color:#475770;flex:1;min-width:0}
-#printSize input{font-size:15px;display:block;width:100%;min-width:0;margin-top:5px;border:1px solid var(--line);border-radius:7px;padding:8px;cursor:text}
-#printConfig #printHint{font-size:12px;margin:13px 0 0}
-#printTray{margin-top:18px}
-#printShapes{display:flex;gap:8px;overflow:auto;padding:9px 0 3px}
-#printShapes figure{flex:none;margin:0;text-align:center;background:white;border:1px solid #dee3ea;border-radius:9px;padding:9px}
-#printShapes svg{width:92px;height:49px;stroke:#1c355e;fill:#e4edff;fill-rule:evenodd}
-#printShapes figcaption{margin-top:4px;font-size:11px;color:#455470}
-#printFoot{border-top:1px solid var(--line)}
-#printInfo{font-size:13px;color:#4d5d72;line-height:1.4;margin-right:auto}
-#printFoot button{padding:0 15px;height:38px}
-#printOptions :is(#printNow,#stlDownload){background:var(--blue);color:white}
-#printOptions :is(#printNow,#stlDownload):hover{background:#17469f}
+#printOptions select{appearance:auto;width:144px;padding:0 6px;height:32px}
+#printMode{margin-left:26px}
+#stlThickness{height:32px;border:1px solid var(--line);border-radius:7px;padding:0 8px;cursor:text}
+#printOptions :is(#printSeam,#stlThickness){width:78px}
+#printOptions select:disabled{opacity:.6;cursor:default}
+#printSize{display:flex;align-items:center;gap:10px;margin:5px 0 0;font-weight:600}
+#pieceScale{flex:1;min-width:0;margin:0 5px;height:30px;accent-color:var(--blue)}
+#pieceSettings{justify-content:flex-start;margin:8px 0 12px}
+#pieceSettings .printCheck{margin:0}
+.pieceDimensions{font-size:12px;font-weight:600;color:#455470;margin-bottom:6px}
+.pieceDimensions:has(+ .piecePreviews:empty){display:none}
+.piecePreviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,178px),1fr));gap:8px}
+.piecePreviews figure{margin:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 15px;padding:7px 8px;border:1px solid #dee3ea;border-radius:9px;background:white}
+.piecePreviews svg{display:block;width:100%;height:100%;stroke:#1c355e;fill:#8eb3fa;fill-rule:evenodd}
+.pieceDiagram{position:relative;width:116px;max-width:100%;height:61px;display:grid;place-items:center;padding:2px 0 9px 6px}
+.pieceDiagram>b{position:absolute;left:0;top:0;font-size:12px}
+.pieceBounds{position:relative;outline:1px dashed #9ba9bd}
+.pieceBounds::before,.pieceBounds::after{content:"";position:absolute;background:linear-gradient(currentColor,currentColor) center no-repeat}
+.pieceBounds::before{left:0;right:0;bottom:-9px;height:5px;border-inline:1px solid;background-size:100% 1px}
+.pieceBounds::after{top:0;bottom:0;right:-9px;width:5px;border-block:1px solid;background-size:1px 100%}
+.piecePreviews figcaption{color:#455470;font-size:11px;line-height:1.4;display:grid;flex:1 0 155px;max-width:220px;grid-template-columns:auto 1fr 1fr;gap:2px 6px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.piecePreviews figcaption b{color:var(--ink);font-weight:600}
+.pieceBounds::before,.piecePreviews figcaption span:first-child{color:#2358ca;text-align:left}
+.pieceBounds::after,.piecePreviews figcaption span:nth-child(4){color:#07766e;text-align:left}
+.printAction output{font-size:13px;color:#4d5d72;line-height:1.4}
+#printOptions .printAction button{flex:none;background:var(--blue);color:white;height:37px;padding:0 14px}
+#printOptions .printAction button:hover:not(:disabled){background:#17469f}
 #printSheets{display:none}
+@media(min-width:741px) and (max-height:850px){
+  #printConfig section{padding-block:10px}
+  #printConfig .printRow{margin:5px 0}
+  #printConfig .printRow.printAction{margin-top:7px}
+}
 @media(max-width:740px){
-  #printMain{display:block}
-  #printTitle,#printFoot{position:sticky;z-index:2;background:white;padding:10px 14px}
+  #printMain{display:block;overflow:auto}
+  #printArea,#printConfig{overflow:visible}
+  #printTitle{position:sticky;z-index:2;background:white;padding:10px 14px}
   #printTitle{top:0}
-  #printFoot{bottom:0}
-  #printArea,#printConfig{padding:12px 18px 16px}
+  #printArea{padding:12px 18px 16px}
   #printOpen{padding:0;width:42px}
   #printOpen span{display:none}
-  #printFoot button{padding:0 10px}
 }
 @media(max-width:900px){
   #printOptions #printDragHint{min-height:2.9em}
+}
+@media(max-width:540px){
+  #printArea{padding-inline:12px}
+  #printTools #printFull{padding:0;font-size:12px}
 }
 @media(max-width:440px){
   #printTools button[aria-pressed]{padding:0 8px}
@@ -95,7 +127,6 @@
   .paperHead div{margin-right:auto;line-height:1.5}
   .paperHead strong{font-size:16pt;display:block}
   .paperHead small{font-size:9pt;color:#474747}
-  #printSheets .paperHead svg{width:102px;height:102px;flex:none}
   .paperBody{display:grid;place-items:center}
   #printSheets svg{display:block;width:100%;height:100%;fill:none;stroke:none}
   #printSheets img{display:block;outline:.5pt solid #777}

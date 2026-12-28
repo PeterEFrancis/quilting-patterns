@@ -144,14 +144,6 @@ window.heirloom=(()=>{
       }
     },true);
 
-  const dishes=block(2,12,['Dark triangles','Light triangles','Coral','Blue','Gold'],
-    '233956 fff3cc d65546 4e9b9b efab42 283049',(add,i)=>{
-      quarters(add,(put,k)=>{
-        put([[-1,-1],[0,-1],[0,0]],(k+i)%2);
-        put([[-1,-1],[0,0],[-1,0]],[2,3,3,4][i]);
-      });
-    },true);
-
   const vane=block(12,40,['Center','Arrows','Corner blocks','Wings','Background'],
     'ca4939 e8ad47 285880 6cb1ad fff3d5 25344c',add=>{
       add(box(-2,-2,4),0);
@@ -298,6 +290,6 @@ window.heirloom=(()=>{
       }
       quarters(add,put=>put([[-5,-5],[-5.5,-5.5],[5.5,-5.5],[5,-5]],3));
     });
-  return {steps,economy,ladder,pineapple,spools,school,boats,tulips,dishes,vane,ribbon,feather,
+  return {steps,economy,ladder,pineapple,spools,school,boats,tulips,vane,ribbon,feather,
     pines,berries,cats,centennial};
 })();

@@ -11,7 +11,8 @@ document.body.insertAdjacentHTML('afterbegin',`<canvas id="field" aria-label="${
   <div id="controls">
     <label class="row"><span>Color by</span><span class="select" data-icon="down">
       <select id="mode">
-        <option value="type">Pattern</option>
+        <option value="type">${pattern.alternate?document.title:'Pattern'}</option>
+        ${pattern.alternate?`<option value="alternate">${pattern.alternate.name}</option>`:''}
         ${pattern.orientation?'<option value="angle">Orientation</option>':''}
         ${pattern.visit?`<option value="shape">${pattern.shapeMode||(pattern.fractal?'Size':'Shape')}</option>`:'<option value="repeat">Repeat</option>'}
         <option value="random">Random</option><option value="single">Solid color</option>
@@ -103,7 +104,7 @@ function setOrientations(data){
   if(!data)return;
   orientations=data.indices;
   labels.angle=data.turns.map(t=>(t>=360?'↕ ':'')+Number((t%360).toFixed(1))+'°');
-  mode.add(new Option('Orientation','angle'),1);
+  mode.add(new Option('Orientation','angle'),pattern.alternate?2:1);
   extendPalette();
 }
 function extendPalette(){
@@ -158,6 +159,29 @@ palette.onchange=loadPalette;
 edges.checked=pattern.outlines ?? true;
 $('reset').onclick=()=>{edges.checked=pattern.outlines ?? true; loadPalette()};
 mode.onchange=swatches;
+if(pattern.alternate){
+  const alt=pattern.alternate;
+  labels.alternate=alt.labels;
+  if(location.hash==='#'+alt.id){
+    mode.value='alternate';
+    palettes.Original=alt.fabric;
+  }
+  const original={};
+  let active=mode.value;
+  mode.onchange=()=>{
+    if(['type','alternate'].includes(mode.value)&&mode.value!==active){
+      if(palette.value==='Original')original[active]={colors,ink:ink.value};
+      active=mode.value;
+      palettes.Original=active==='alternate'?alt.fabric:fabric;
+      if(palette.value==='Original'){
+        if(!original[active])return loadPalette();
+        colors=original[active].colors;
+        ink.value=original[active].ink;
+      }
+    }
+    swatches();
+  };
+}
 $('shuffle').onclick=()=>{
   const n=labels[mode.value].length;
   for(let i=n-1;i>0;i--){
@@ -206,7 +230,7 @@ function visit(left,top,right,bottom,emit){
 }
 function colorIndex(group,id,other,points,assigned){
   switch(mode.value){
-    case 'type':return group;
+    case 'type':case 'alternate':return pattern.alternate?group[mode.value]:group;
     case 'minimum':return minimum.index?minimum.index(group,id,other,points,assigned):assigned;
     case 'angle':return orientations?orientations[points]:
       ((pattern.orientation(points)/(2*Math.PI)+1)%1)*labels.angle.length;
