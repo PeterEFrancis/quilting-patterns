@@ -19,7 +19,6 @@ document.body.insertAdjacentHTML('afterbegin',`<canvas id="field" aria-label="${
     </span></label>
     <label class="row"><span>Palette</span><span class="select" data-icon="down"><select id="palette"></select></span></label>
     <div id="swatches"></div>
-    ${pattern.orientation?'<div id="angleLabels" hidden></div>':''}
     <div class="buttons">
       <button id="shuffle" data-icon="shuffle" title="Shuffle the colors">Shuffle</button>
       <button id="reset" data-icon="reset" title="Restore this palette and its outlines">Reset</button>
@@ -89,20 +88,37 @@ const labels={
 };
 let colors=[];
 const angleColors=new Map();
-if(pattern.orientation)$('angleLabels').innerHTML=labels.angle.map(a=>`<span>${a}</span>`).join('');
+let orientations;
+function setOrientations(data){
+  if(!data)return;
+  orientations=data.indices;
+  labels.angle=data.turns.map(t=>(t>=360?'↕ ':'')+Number((t%360).toFixed(1))+'°');
+  mode.add(new Option('Orientation','angle'),1);
+  extendPalette();
+}
+function extendPalette(){
+  if(!orientations)return;
+  // A repeat can have more distinct directions than the original fabric palette.
+  const extra=['#9666aa','#449cd3','#9ebf64'];
+  for(let i=0;colors.length<labels.angle.length;i++)colors.push(extra[i%extra.length]);
+}
 for(const name in palettes) palette.add(new Option(name,name));
 function swatches(){
   angleColors.clear();
-  if(pattern.orientation)$('angleLabels').hidden=mode.value!=='angle';
+  const angle=mode.value==='angle';
+  $('swatches').classList.toggle('twoRows',angle&&labels.angle.length>6);
   $('swatches').replaceChildren(...labels[mode.value].map((label,i)=>{
     const input=document.createElement('input');
     input.type='color';
-    if(mode.value==='angle')label+=' clockwise from right, along the longer leg';
-    input.title=label;
-    input.setAttribute('aria-label',label);
+    input.title=angle?label.replace('↕ ','Flipped vertically, ')+(pattern.orientation?
+      ' clockwise from right, along the longer leg':' clockwise from the reference piece'):label;
+    input.setAttribute('aria-label',input.title);
     input.value=colors[i];
     input.oninput=()=>{colors[i]=input.value; angleColors.clear(); drawSoon()};
-    return input;
+    if(!angle)return input;
+    const swatch=document.createElement('label');
+    swatch.append(input,label);
+    return swatch;
   }));
   $('shuffle').disabled=mode.value==='single';
   drawSoon();
@@ -110,6 +126,7 @@ function swatches(){
 function loadPalette(){
   colors=palettes[palette.value].split(' ').map(hex=>'#'+hex);
   ink.value=colors.pop();
+  extendPalette();
   swatches();
 }
 palette.onchange=loadPalette;
@@ -157,7 +174,7 @@ function visit(left,top,right,bottom,emit){
       const prefix=i+':'+j+':';
       for(let k=0;k<pieces.length;k++){
         const p=pieces[k];
-        emit(p.path,p.group,prefix+k,i*W,j*H,(i+j)&1);
+        emit(p.path,p.group,prefix+k,i*W,j*H,(i+j)&1,k);
       }
     }
   }
@@ -165,7 +182,8 @@ function visit(left,top,right,bottom,emit){
 function colorIndex(group,id,other,points){
   switch(mode.value){
     case 'type':return group;
-    case 'angle':return ((pattern.orientation(points)/(2*Math.PI)+1)%1)*labels.angle.length;
+    case 'angle':return orientations?orientations[points]:
+      ((pattern.orientation(points)/(2*Math.PI)+1)%1)*labels.angle.length;
     case 'single':return 0;
     case 'random':{
       let h=0;
@@ -178,7 +196,7 @@ function colorIndex(group,id,other,points){
 function pieceColor(group,id,other,points){
   if(painted.has(id))return painted.get(id);
   const index=colorIndex(group,id,other,points);
-  if(mode.value!=='angle')return colors[index];
+  if(mode.value!=='angle'||orientations)return colors[index];
   // Blend adjacent palette stops around the circle, including the last-to-first seam.
   const key=Math.round(index*1e6);
   if(!angleColors.has(key)){
@@ -361,7 +379,8 @@ canvas.onpointerleave=()=>highlight();
 canvas.onpointermove=e=>{
   if(!fingers.has(e.pointerId)){
     const tile=tileAt(e.clientX,e.clientY);
-    highlight(tile && !painted.has(tile.id)?$('swatches').children[tile.index]:undefined);
+    const swatch=tile&&!painted.has(tile.id)?$('swatches').children[tile.index]:undefined;
+    highlight(swatch?.control||swatch);
     return;
   }
   highlight();
@@ -402,7 +421,7 @@ window.onresize=resize;
 resize();
 loadPalette();
 window.quiltOutput={
-  pattern,preview,pieceColor,
+  pattern,preview,pieceColor,setOrientations,
   view:()=>({cx,cy,s:base*zoom,width,height,minS:base*minZoom,maxS:base*16,limit:1e5}),
   render:(c,x,y,scale,s=base*zoom)=>render(c,x,y,scale,scale,scale/s,s/base)
 };

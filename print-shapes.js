@@ -75,7 +75,7 @@ window.PrintShapes=(()=>{
     }
     for(const r of rings) r.forEach((p,i)=>axis(r.at(i-1),p));
     if(!rings.length) for(const a of circles) for(const b of circles) axis(a,b);
-    let best;
+    let best,axisAngle,order;
     for(const [u,v,c,s] of axes){
       const point=([x,y])=>quant((x-u)*c+(y-v)*s)+','+quant((y-v)*c-(x-u)*s);
       const key=rings.map(ring=>{
@@ -84,9 +84,16 @@ window.PrintShapes=(()=>{
         for(let i=1;i<pts.length;i++) if(pts[i]<pts[start]) start=i;
         return pts.slice(start).concat(pts.slice(0,start)).join(';');
       }).concat(circles.map(p=>'C'+point(p)+','+p[2])).sort().join('|');
-      if(!best||key<best) best=key;
+      if(best===undefined||key<best){
+        best=key;
+        axisAngle=Math.atan2(s,c);
+        order=1;
+      }else if(key===best){
+        // Each matching axis is a rotation that leaves the outline unchanged.
+        order++;
+      }
     }
-    return best;
+    return {key:best,axisAngle,order};
   }
   function shape(input){
     const rings=(input.rings||[input]).map(clean).filter(r=>r.length>=3);
@@ -100,7 +107,34 @@ window.PrintShapes=(()=>{
         right=Math.max(right,a); bottom=Math.max(bottom,b);
       }
     }
-    return {rings,key:keyFor(rings),x,y,w:right-x,h:bottom-y};
+    return {rings,...keyFor(rings),x,y,w:right-x,h:bottom-y};
+  }
+
+  // Compare the whole outline so starting vertex and path direction don't matter.
+  // Use the first piece as zero and its vertical flip as the mirror reference.
+  function orientations(pattern){
+    let base,flipped,eligible=true;
+    const turns=[];
+    pattern.build(Object.assign(input=>{
+      if(!eligible)return;
+      const p=shape(input);
+      if(p.axisAngle==null){eligible=false;return}
+      base??=p;
+      const mirror=p.key!==base.key;
+      if(mirror){
+        flipped??=shape({rings:base.rings.map(r=>r.map(([x,y])=>[x,-y]))});
+        if(p.key!==flipped.key){eligible=false;return}
+      }
+      const angle=p.axisAngle-(mirror?flipped:base).axisAngle;
+      const period=tau/base.order;
+      const turn=((angle%period)+period)%period;
+      const degrees=Math.round((period-turn<1e-8?0:turn)*1800/Math.PI)/10;
+      turns.push(degrees+(mirror?360:0));
+    },{Path}));
+    if(!eligible||!turns.length)return;
+    const unique=[...new Set(turns)].sort((a,b)=>a-b);
+    if(unique.length<2)return;
+    return {turns:unique,indices:turns.map(t=>unique.indexOf(t))};
   }
 
   function clip(ring,axis,edge,sign){
@@ -197,5 +231,5 @@ window.PrintShapes=(()=>{
     }
     return best;
   }
-  return {Path,shape,intersects,labelPoint};
+  return {Path,shape,intersects,labelPoint,orientations};
 })();

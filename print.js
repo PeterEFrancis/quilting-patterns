@@ -9,6 +9,7 @@
     document.head.append(script);
   })));
 
+  if(source.pattern?.build)source.setOrientations(PrintShapes.orientations(source.pattern));
   const $=id=>document.getElementById(id);
   const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></svg>';
   document.body.insertAdjacentHTML('beforeend',`
@@ -105,7 +106,7 @@
         copies:for(let j=Math.ceil((y-p.y-p.h)/H);j<=(y+h-p.y)/H;j++)
           for(let i=Math.ceil((x-p.x-p.w)/W);i<=(x+w-p.x)/W;i++){
             const u=x-i*W,v=y-j*H;
-            if(mark){mark(p.key,p.rings,i*W,j*H,source.pieceColor(p.group,i+':'+j+':'+p.index,(i+j)&1));continue}
+            if(mark){mark(p.key,p.rings,i*W,j*H,source.pieceColor(p.group,i+':'+j+':'+p.index,(i+j)&1,p.index));continue}
             if(intersects(p,u,v,u+w,v+h)){found.set(p.key,p);break copies}
           }
       }

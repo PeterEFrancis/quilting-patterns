@@ -31,8 +31,9 @@ input[type=color]::-webkit-color-swatch{border-radius:7px;border:1px solid #1124
 input[type=color]::-moz-color-swatch{border-radius:7px;border:1px solid #1124421c}
 input[type=color]:hover,input.current{outline:2px solid #273754;outline-offset:1px}
 #swatches input{flex:1;height:44px}
-#angleLabels{display:flex;gap:6px;margin:-7px 0 12px;color:#53617a;font-size:12px}
-#angleLabels span{flex:1;text-align:center}
+#swatches label{flex:1;min-width:0;text-align:center;color:#53617a;font-size:12px}
+#swatches label input{width:100%;margin-bottom:5px}
+#swatches.twoRows{display:grid;grid-template-columns:repeat(4,1fr);row-gap:10px}
 .buttons{gap:9px}
 .buttons button{flex:1;border:1px solid var(--line);font-size:13px}
 .buttons svg{width:16px}
