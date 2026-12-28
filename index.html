@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quilting Patterns</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf8f3;color:#182236;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(1130px,91%);margin:clamp(32px,5vw,68px) auto 72px}
+h1{display:flex;align-items:center;gap:16px;margin:0;font-size:clamp(36px,5vw,52px);letter-spacing:-.05em}
+h1 svg{width:1em;height:1em}
+header,nav{display:flex;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;gap:22px}
+.search{position:relative;flex:0 1 365px}
+.search svg{position:absolute;width:20px;height:20px;top:13px;left:15px;color:#65738b;pointer-events:none}
+#search{width:100%;background:white;color:inherit;font:inherit;border:1px solid #d6d9dc;border-radius:12px;height:46px;padding:0 42px}
+#search:focus{outline:2px solid #2458c6;outline-offset:1px}
+#search::-webkit-search-cancel-button{display:none}
+#clear{position:absolute;right:5px;top:5px;width:36px;height:36px;font:23px/1 system-ui;color:#53617a;border:0;border-radius:9px;background:transparent;cursor:pointer}
+#clear:hover{background:#edf3ff}
+nav{width:100%;gap:clamp(12px,2.5vw,30px)}
+nav a{color:#365788;font-size:15px;text-decoration:none;font-weight:550}
+nav a:hover{text-decoration:underline;text-underline-offset:4px}
+output{margin-left:auto;color:#596379;font-size:14px}
+output:empty,[hidden]{display:none!important}
+#empty{margin:58px 0;text-align:center;color:#53617a}
+section{margin-top:38px;scroll-margin-top:20px}
+h2{display:flex;align-items:center;gap:20px;margin:0 0 18px;font-size:21px;letter-spacing:-.55px}
+h2::after{content:"";height:1px;background:#deddd9;flex:1}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.gallery a{display:block;overflow:hidden;background:#fff;border-radius:15px;color:inherit;text-decoration:none;box-shadow:0 0 0 1px #18223612,0 5px 14px #1822360b}
+a:focus-visible{outline:3px solid #2458c6;outline-offset:5px}
+img{display:block;width:100%;aspect-ratio:1.9;object-fit:cover}
+span{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;font-size:18px;font-weight:630;letter-spacing:-.45px}
+span svg{width:32px;height:32px;padding:7px;border-radius:50%;color:#2458c6;background:#edf3ff;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+a:hover svg,a:focus-visible svg{background:#2458c6;color:white}
+@media(max-width:850px){.gallery{grid-template-columns:repeat(2,1fr);gap:18px}.search{flex-basis:100%}}
+@media(max-width:540px){
+  header{gap:17px}
+  output{width:100%}
+  nav a{font-size:14px}
+  section{margin-top:28px}
+  h2{font-size:19px;margin-bottom:14px}
+  .gallery{gap:14px 12px}
+  a{border-radius:11px}
+  img{aspect-ratio:1.4}
+  span{padding:12px 10px;font-size:15px}
+  span svg{display:none}
+  .gallery a{display:flex;flex-direction:column}
+  span{flex:1}
+}
+@media(max-width:355px){.gallery{grid-template-columns:1fr}img{aspect-ratio:1.9}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+</svg>
+<main>
+  <header>
+  <h1>
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <path fill="#2458c6" d="M10 0 20 10 30 0V10H40L30 20 40 30H30V40L20 30 10 40V30H0L10 20 0 10H10Z"/>
+      <path fill="#83c6ef" d="M10 10H30V30H10Z"/>
+      <path fill="#f57243" d="M20 10 30 20 20 30 10 20Z"/>
+    </svg>
+    Quilting Patterns
+  </h1>
+    <div class="search" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      <input id="search" type="search" placeholder="Search patterns by name" aria-label="Search patterns by name" autocomplete="off">
+      <button id="clear" type="button" aria-label="Clear search" hidden>×</button>
+    </div>
+    <nav aria-label="Pattern groups">
+      <a href="#classics">Classics</a>
+      <a href="#stars">Stars</a>
+      <a href="#curves">Curves</a>
+      <a href="#geometric">Geometric</a>
+      <a href="#illusions">Illusions</a>
+      <output id="matches" for="search"></output>
+    </nav>
+  </header>
+  <p id="empty" hidden>No matching patterns. Try a different name or clear the search.</p>
+  <section id="classics">
+    <h2>Quilt classics</h2>
+    <div class="gallery">
+      <a href="log-cabin.html">
+        <img src="previews/log-cabin.png" alt="">
+        <span>Log Cabin<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="flying-geese.html">
+        <img src="previews/flying-geese.png" alt="">
+        <span>Flying Geese<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="nine-patch.html">
+        <img src="previews/nine-patch.png" alt="">
+        <span>Nine Patch<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="pinwheel.html">
+        <img src="previews/pinwheel.png" alt="">
+        <span>Pinwheel<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="churn-dash.html">
+        <img src="previews/churn-dash.png" alt="">
+        <span>Churn Dash<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="maple-leaf.html">
+        <img src="previews/maple-leaf.png" alt="">
+        <span>Maple Leaf<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="rail-fence.html">
+        <img src="previews/rail-fence.png" alt="">
+        <span>Rail Fence<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="irish-chain.html">
+        <img src="previews/irish-chain.png" alt="">
+        <span>Irish Chain<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="bow-tie.html">
+        <img src="previews/bow-tie.png" alt="">
+        <span>Bow Tie<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="snails-trail.html">
+        <img src="previews/snails-trail.png" alt="">
+        <span>Snail’s Trail<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="bears-paw.html">
+        <img src="previews/bears-paw.png" alt="">
+        <span>Bear’s Paw<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="storm-at-sea.html">
+        <img src="previews/storm-at-sea.png" alt="">
+        <span>Storm at Sea<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="card-trick.html">
+        <img src="previews/card-trick.png" alt="">
+        <span>Card Trick<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="trip-around-the-world.html">
+        <img src="previews/trip-around-the-world.png" alt="">
+        <span>Trip Around the World<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="herringbone.html">
+        <img src="previews/herringbone.png" alt="">
+        <span>Herringbone<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="courthouse-steps.html">
+        <img src="previews/courthouse-steps.png" alt="">
+        <span>Courthouse Steps<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="economy-block.html">
+        <img src="previews/economy-block.png" alt="">
+        <span>Economy Block<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="jacobs-ladder.html">
+        <img src="previews/jacobs-ladder.png" alt="">
+        <span>Jacob’s Ladder<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="pineapple.html">
+        <img src="previews/pineapple.png" alt="">
+        <span>Pineapple<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="spools.html">
+        <img src="previews/spools.png" alt="">
+        <span>Spools<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="broken-dishes.html">
+        <img src="previews/broken-dishes.png" alt="">
+        <span>Broken Dishes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="schoolhouse.html">
+        <img src="previews/schoolhouse.png" alt="">
+        <span>Schoolhouse<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="sailboats.html">
+        <img src="previews/sailboats.png" alt="">
+        <span>Sailboats<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="tulips.html">
+        <img src="previews/tulips.png" alt="">
+        <span>Tulips<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="pine-forest.html">
+        <img src="previews/pine-forest.png" alt="">
+        <span>Pine Forest<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="strawberry-patch.html">
+        <img src="previews/strawberry-patch.png" alt="">
+        <span>Strawberry Patch<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="patchwork-cats.html">
+        <img src="previews/patchwork-cats.png" alt="">
+        <span>Patchwork Cats<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+    </div>
+  </section>
+  <section id="stars">
+    <h2>Star quilts</h2>
+    <div class="gallery">
+      <a href="sawtooth-star.html">
+        <img src="previews/sawtooth-star.png" alt="">
+        <span>Sawtooth Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="lone-star.html">
+        <img src="previews/lone-star.png" alt="">
+        <span>Lone Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="friendship-star.html">
+        <img src="previews/friendship-star.png" alt="">
+        <span>Friendship Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="ohio-star.html">
+        <img src="previews/ohio-star.png" alt="">
+        <span>Ohio Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="lemoyne-star.html">
+        <img src="previews/lemoyne-star.png" alt="">
+        <span>LeMoyne Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="hunters-star.html">
+        <img src="previews/hunters-star.png" alt="">
+        <span>Hunter’s Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="six-pointed-star.html">
+        <img src="previews/six-pointed-star.png" alt="">
+        <span>Six-Pointed Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="carpenters-wheel.html">
+        <img src="previews/carpenters-wheel.png" alt="">
+        <span>Carpenter’s Wheel<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="martha-washington-star.html">
+        <img src="previews/martha-washington-star.png" alt="">
+        <span>Martha Washington Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="five-pointed-star.html">
+        <img src="previews/five-pointed-star.png" alt="">
+        <span>Five-Pointed Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="mariners-compass.html">
+        <img src="previews/mariners-compass.png" alt="">
+        <span>Mariner’s Compass<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="kaleidoscope-star.html">
+        <img src="previews/kaleidoscope-star.png" alt="">
+        <span>Kaleidoscope Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="weathervane.html">
+        <img src="previews/weathervane.png" alt="">
+        <span>Weathervane<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="ribbon-star.html">
+        <img src="previews/ribbon-star.png" alt="">
+        <span>Ribbon Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="feathered-star.html">
+        <img src="previews/feathered-star.png" alt="">
+        <span>Feathered Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="centennial-star.html">
+        <img src="previews/centennial-star.png" alt="">
+        <span>Centennial Star<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+    </div>
+  </section>
+  <section id="curves">
+    <h2>Curved piecing</h2>
+    <div class="gallery">
+      <a href="orange-peel.html">
+        <img src="previews/orange-peel.png" alt="">
+        <span>Orange Peel<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="clamshells.html">
+        <img src="previews/clamshells.png" alt="">
+        <span>Clamshells<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="dresden-plate.html">
+        <img src="previews/dresden-plate.png" alt="">
+        <span>Dresden Plate<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="josephs-coat.html">
+        <img src="previews/josephs-coat.png" alt="">
+        <span>Joseph’s Coat<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="apple-core.html">
+        <img src="previews/apple-core.png" alt="">
+        <span>Apple Core<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="winding-ways.html">
+        <img src="previews/winding-ways.png" alt="">
+        <span>Winding Ways<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="grandmothers-fan.html">
+        <img src="previews/grandmothers-fan.png" alt="">
+        <span>Grandmother’s Fan<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="drunkards-path.html">
+        <img src="previews/drunkards-path.png" alt="">
+        <span>Drunkard’s Path<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="flowering-snowball.html">
+        <img src="previews/flowering-snowball.png" alt="">
+        <span>Flowering Snowball<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="double-wedding-ring.html">
+        <img src="previews/double-wedding-ring.png" alt="">
+        <span>Double Wedding Ring<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="new-york-beauty.html">
+        <img src="previews/new-york-beauty.png" alt="">
+        <span>New York Beauty<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="robbing-peter-to-pay-paul.html">
+        <img src="previews/robbing-peter-to-pay-paul.png" alt="">
+        <span>Robbing Peter to Pay Paul<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="pickle-dish.html">
+        <img src="previews/pickle-dish.png" alt="">
+        <span>Pickle Dish<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="rainbow-arches.html">
+        <img src="previews/rainbow-arches.png" alt="">
+        <span>Rainbow Arches<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="daisy-chain.html">
+        <img src="previews/daisy-chain.png" alt="">
+        <span>Daisy Chain<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="truchet-loops.html">
+        <img src="previews/truchet-loops.png" alt="">
+        <span>Truchet Loops<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="curved-pinwheels.html">
+        <img src="previews/curved-pinwheels.png" alt="">
+        <span>Curved Pinwheels<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="lunar-eclipse.html">
+        <img src="previews/lunar-eclipse.png" alt="">
+        <span>Lunar Eclipse<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+    </div>
+  </section>
+  <section id="geometric">
+    <h2>Geometric tilings</h2>
+    <div class="gallery">
+      <a href="einstein-hat.html">
+        <img src="einstein-hat.png" alt="">
+        <span>Einstein Hat<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="penrose.html">
+        <img src="previews/penrose.png" alt="">
+        <span>Penrose Rhombs<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="cairo-pentagons.html">
+        <img src="previews/cairo-pentagons.png" alt="">
+        <span>Cairo Pentagons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="hexagon-garden.html">
+        <img src="previews/hexagon-garden.png" alt="">
+        <span>Hexagon Garden<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="hexagon-lace.html">
+        <img src="previews/hexagon-lace.png" alt="">
+        <span>Hexagon Lace<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="tumbling-blocks.html">
+        <img src="previews/tumbling-blocks.png" alt="">
+        <span>Tumbling Blocks<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="octagons-and-squares.html">
+        <img src="previews/octagons-and-squares.png" alt="">
+        <span>Octagons &amp; Squares<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="kagome.html">
+        <img src="previews/kagome.png" alt="">
+        <span>Kagome<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="snub-square.html">
+        <img src="previews/snub-square.png" alt="">
+        <span>Snub Square<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="interlocking-crosses.html">
+        <img src="previews/interlocking-crosses.png" alt="">
+        <span>Interlocking Crosses<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="windmill-squares.html">
+        <img src="previews/windmill-squares.png" alt="">
+        <span>Windmill Squares<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="dodecagons-and-triangles.html">
+        <img src="previews/dodecagons-and-triangles.png" alt="">
+        <span>Dodecagons &amp; Triangles<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="interlocking-fish.html">
+        <img src="previews/interlocking-fish.png" alt="">
+        <span>Interlocking Fish<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="moorish-stars.html">
+        <img src="previews/moorish-stars.png" alt="">
+        <span>Moorish Stars<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="lightning-bolts.html">
+        <img src="previews/lightning-bolts.png" alt="">
+        <span>Lightning Bolts<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="truncated-trihexagonal.html">
+        <img src="previews/truncated-trihexagonal.png" alt="">
+        <span>Truncated Trihexagonal<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="deltoidal-kites.html">
+        <img src="previews/deltoidal-kites.png" alt="">
+        <span>Deltoidal Kites<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="snub-hexagonal.html">
+        <img src="previews/snub-hexagonal.png" alt="">
+        <span>Snub Hexagonal<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="half-hexagons.html">
+        <img src="previews/half-hexagons.png" alt="">
+        <span>Half Hexagons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="greek-keys.html">
+        <img src="previews/greek-keys.png" alt="">
+        <span>Greek Keys<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="dovetail-puzzle.html">
+        <img src="previews/dovetail-puzzle.png" alt="">
+        <span>Dovetail Puzzle<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="asanoha.html">
+        <img src="previews/asanoha.png" alt="">
+        <span>Asanoha<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="moroccan-lanterns.html">
+        <img src="previews/moroccan-lanterns.png" alt="">
+        <span>Moroccan Lanterns<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="butterfly-mosaic.html">
+        <img src="previews/butterfly-mosaic.png" alt="">
+        <span>Butterfly Mosaic<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+    </div>
+  </section>
+  <section id="illusions">
+    <h2>Optical illusions</h2>
+    <div class="gallery">
+      <a href="checkerboard-swell.html">
+        <img src="previews/checkerboard-swell.png" alt="">
+        <span>Checkerboard Swell<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="woven-ribbons.html">
+        <img src="previews/woven-ribbons.png" alt="">
+        <span>Woven Ribbons<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="cafe-wall.html">
+        <img src="previews/cafe-wall.png" alt="">
+        <span>Café Wall<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="tumbler.html">
+        <img src="previews/tumbler.png" alt="">
+        <span>Tumbler<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="spiral-squares.html">
+        <img src="previews/spiral-squares.png" alt="">
+        <span>Spiral Squares<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="stepped-wells.html">
+        <img src="previews/stepped-wells.png" alt="">
+        <span>Stepped Wells<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="bargello-waves.html">
+        <img src="previews/bargello-waves.png" alt="">
+        <span>Bargello Waves<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="hollow-cubes.html">
+        <img src="previews/hollow-cubes.png" alt="">
+        <span>Hollow Cubes<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="scintillating-grid.html">
+        <img src="previews/scintillating-grid.png" alt="">
+        <span>Scintillating Grid<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="attic-windows.html">
+        <img src="previews/attic-windows.png" alt="">
+        <span>Attic Windows<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="chevron-pleats.html">
+        <img src="previews/chevron-pleats.png" alt="">
+        <span>Chevron Pleats<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="ouchi-illusion.html">
+        <img src="previews/ouchi-illusion.png" alt="">
+        <span>Ouchi Illusion<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="impossible-triangle.html">
+        <img src="previews/impossible-triangle.png" alt="">
+        <span>Impossible Triangle<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="drifting-rings.html">
+        <img src="previews/drifting-rings.png" alt="">
+        <span>Drifting Rings<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+      <a href="zollner-lines.html">
+        <img src="previews/zollner-lines.png" alt="">
+        <span>Zöllner Lines<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </a>
+    </div>
+  </section>
+</main>
+<script>
+const search=document.getElementById('search'),clearButton=document.getElementById('clear');
+const normalize=text=>text.toLowerCase().normalize('NFD').replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+const groups=Array.from(document.querySelectorAll('nav a'),link=>{
+  const section=document.querySelector(link.hash);
+  const cards=Array.from(section.querySelectorAll('a'),card=>[card,normalize(card.textContent)]);
+  return {section,link,cards};
+});
+function filterPatterns(){
+  const terms=search.value.trim().split(/\s+/).map(normalize).filter(Boolean);
+  let count=0;
+  for(const {section,link,cards} of groups){
+    const start=count;
+    for(const [card,name] of cards){
+      card.hidden=!terms.every(term=>name.includes(term));
+      if(!card.hidden) count++;
+    }
+    section.hidden=link.hidden=start===count;
+  }
+  clearButton.hidden=!search.value;
+  document.getElementById('matches').value=terms.length?count+(count===1?' match':' matches'):'';
+  document.getElementById('empty').hidden=count!==0;
+}
+search.oninput=filterPatterns;
+clearButton.onclick=()=>{search.value='';filterPatterns();search.focus()};
+search.onkeydown=e=>{if(e.key==='Escape' && search.value) clearButton.click()};
+window.addEventListener('pageshow',filterPatterns);
+</script>
+</body>
+</html>

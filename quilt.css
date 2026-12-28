@@ -1,0 +1,74 @@
+*{box-sizing:border-box}
+:root{--ink:#182236;--blue:#2358ca;--line:#dce0e5;--gap:22px}
+body{margin:0;overflow:hidden;background:#faf6ed;color:var(--ink);font:500 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.paint{cursor:crosshair}
+canvas.drag{cursor:grabbing}
+button,select,input{cursor:pointer;font:inherit;color:inherit;outline-offset:3px}
+button,select{border:none;background:transparent;border-radius:8px;height:36px;padding:0}
+button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:34px;font-weight:550}
+button:hover:not(:disabled),select:hover{background-color:#eef1f6}
+button:active:not(:disabled){background-color:#e0e6f0}
+button:disabled{opacity:.35;cursor:default}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.panel{position:fixed;background:#fff;border-radius:16px;box-shadow:0 2px 6px #15214016,0 6px 24px #17223324,0 0 0 1px #14234210}
+#settings{top:var(--gap);left:var(--gap);width:282px}
+header,.row,.bar,.buttons{display:flex;align-items:center}
+header{gap:10px;padding:13px 12px 13px 18px}
+h1{margin:0 auto 0 0;font-size:21px;font-weight:680;letter-spacing:-.75px}
+#fold{color:#627085}
+#fold[aria-expanded=false] svg{transform:rotate(180deg)}
+#controls{border-top:1px solid #e7e9ed;padding:17px 18px 16px;max-height:calc(100dvh - 182px);overflow:auto}
+.row{gap:10px;margin-bottom:12px}
+.row>span:first-child{margin-right:auto}
+.select{position:relative}
+.select svg{position:absolute;right:9px;top:10px;pointer-events:none;width:16px;height:16px}
+select{appearance:none;-webkit-appearance:none;width:152px;border:1px solid var(--line);padding:0 28px 0 11px;font-size:14px;background:white}
+#swatches{display:flex;gap:6px;margin:16px 0 12px}
+input[type=color]{display:block;margin:0;padding:0;appearance:none;-webkit-appearance:none;border:0;border-radius:7px;background:none;width:28px;height:28px;min-width:0;overflow:hidden}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border-radius:7px;border:1px solid #1124421c}
+input[type=color]::-moz-color-swatch{border-radius:7px;border:1px solid #1124421c}
+input[type=color]:hover,input.current{outline:2px solid #273754;outline-offset:1px}
+#swatches input{flex:1;height:44px}
+.buttons{gap:9px}
+.buttons button{flex:1;border:1px solid var(--line);font-size:13px}
+.buttons svg{width:16px}
+.outlines{margin:17px 0 0;padding-top:15px;border-top:1px solid #e7e9ed}
+[role=switch]{appearance:none;-webkit-appearance:none;width:36px;height:21px;border-radius:20px;background:#b5bdc9;margin:0;padding:3px}
+[role=switch]:checked{background:var(--blue)}
+[role=switch]:before{content:"";display:block;background:white;width:15px;height:15px;border-radius:100%;box-shadow:0 1px 3px #0003}
+[role=switch]:checked:before{transform:translateX(15px)}
+.bar{bottom:var(--gap);padding:5px;gap:2px;border-radius:13px}
+#tools{left:var(--gap)}
+#tools>button{padding:0 13px}
+#tools button[aria-pressed=true]{color:white;background:var(--blue)}
+#brushes{display:flex;align-items:center;gap:4px}
+#brush{margin:0 4px}
+#zoom{right:var(--gap)}
+#zoom button{width:36px}
+#level{width:55px;font-size:13px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.sep{width:1px;height:21px;margin:0 4px;background:var(--line)}
+[hidden]{display:none!important}
+@media(max-width:600px),(max-height:500px){
+  :root{--gap:12px}
+  #settings{width:min(260px,100vw - 24px)}
+  header{padding:7px 8px 7px 14px}
+  h1{font-size:19px}
+  #controls{padding:12px 14px;max-height:calc(100dvh - 146px);overflow:auto}
+  .row{margin-bottom:8px}
+  #swatches{margin:12px 0}
+  #swatches input{height:36px}
+  .outlines{margin:12px 0 0;padding-top:12px}
+  #tools>button{padding:0;width:36px}
+  #tools span{display:none}
+  #brushes{position:absolute;left:0;bottom:54px;background:white;padding:5px;border-radius:13px;box-shadow:0 2px 10px #11244222}
+  #brushes .sep{display:none}
+  #zoom button{width:32px;min-width:32px}
+  #level{width:48px}
+}
+header{padding-left:10px;gap:5px}
+h1{font-size:19px;line-height:1.1;letter-spacing:-.5px}
+header a{display:grid;place-items:center;width:34px;height:36px;border-radius:8px;color:var(--blue);flex:none}
+header a:hover{background:#eef1f6}
+@media(max-width:600px){h1{font-size:17px}}

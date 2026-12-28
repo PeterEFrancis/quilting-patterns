@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Einstein Hat</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182236;--blue:#2358ca;--line:#dce0e5;--gap:22px}
+body{margin:0;overflow:hidden;background:#faf6ed;color:var(--ink);font:500 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.paint{cursor:crosshair}
+canvas.drag{cursor:grabbing}
+button,select,input{cursor:pointer;font:inherit;color:inherit;outline-offset:3px}
+button,select{border:none;background:transparent;border-radius:8px;height:36px;padding:0}
+button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:34px;font-weight:550}
+button:hover:not(:disabled),select:hover{background-color:#eef1f6}
+button:active:not(:disabled){background-color:#e0e6f0}
+button:disabled{opacity:.35;cursor:default}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.panel{position:fixed;background:#fff;border-radius:16px;box-shadow:0 2px 6px #15214016,0 6px 24px #17223324,0 0 0 1px #14234210}
+#settings{top:var(--gap);left:var(--gap);width:282px}
+header,.row,.bar,.buttons{display:flex;align-items:center}
+header{gap:10px;padding:13px 12px 13px 18px}
+#logo{width:36px;height:34px;fill:var(--blue);stroke:none}
+h1{margin:0 auto 0 0;font-size:21px;font-weight:680;letter-spacing:-.75px}
+#fold{color:#627085}
+#fold[aria-expanded=false] svg{transform:rotate(180deg)}
+#controls{border-top:1px solid #e7e9ed;padding:17px 18px 16px;max-height:calc(100dvh - 182px);overflow:auto}
+.row{gap:10px;margin-bottom:12px}
+.overlay{margin:14px 0 0}
+.row>span:first-child{margin-right:auto}
+.select{position:relative}
+.select svg{position:absolute;right:9px;top:10px;pointer-events:none;width:16px;height:16px}
+select{appearance:none;-webkit-appearance:none;width:152px;border:1px solid var(--line);padding:0 28px 0 11px;font-size:14px;background:white}
+#swatches{display:flex;gap:6px;margin:16px 0 12px}
+input[type=color]{display:block;margin:0;padding:0;appearance:none;-webkit-appearance:none;border:0;border-radius:7px;background:none;width:28px;height:28px;min-width:0;overflow:hidden}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border-radius:7px;border:1px solid #1124421c}
+input[type=color]::-moz-color-swatch{border-radius:7px;border:1px solid #1124421c}
+input[type=color]:hover,input.current{outline:2px solid #273754;outline-offset:1px}
+#swatches input{flex:1;height:44px}
+.buttons{gap:9px}
+.buttons button{flex:1;border:1px solid var(--line);font-size:13px}
+.buttons svg{width:16px}
+#depth{flex:1;min-width:0;margin:0;accent-color:var(--blue)}
+#depthLabel{width:51px;font-variant-numeric:tabular-nums}
+.outlines{margin:17px 0 0;padding-top:15px;border-top:1px solid #e7e9ed}
+[role=switch]{appearance:none;-webkit-appearance:none;width:36px;height:21px;border-radius:20px;background:#b5bdc9;margin:0;padding:3px}
+[role=switch]:checked{background:var(--blue)}
+[role=switch]:before{content:"";display:block;background:white;width:15px;height:15px;border-radius:100%;box-shadow:0 1px 3px #0003}
+[role=switch]:checked:before{transform:translateX(15px)}
+.bar{bottom:var(--gap);padding:5px;gap:2px;border-radius:13px}
+#tools{left:var(--gap)}
+#tools>button{padding:0 13px}
+#tools button[aria-pressed=true]{color:white;background:var(--blue)}
+#brushes{display:flex;align-items:center;gap:4px}
+#brush{margin:0 4px}
+#zoom{right:var(--gap)}
+#zoom button{width:36px}
+#level{width:55px;font-size:13px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.sep{width:1px;height:21px;margin:0 4px;background:var(--line)}
+[hidden]{display:none!important}
+@media(max-width:600px),(max-height:500px){
+  :root{--gap:12px}
+  #settings{width:min(260px,100vw - 24px)}
+  header{padding:7px 8px 7px 14px}
+  h1{font-size:19px}
+  #logo{width:31px}
+  #controls{padding:12px 14px;max-height:calc(100dvh - 146px);overflow:auto}
+  .row{margin-bottom:8px}
+  #swatches{margin:12px 0}
+  #swatches input{height:36px}
+  .outlines{margin:12px 0 0;padding-top:12px}
+  #tools>button{padding:0;width:36px}
+  #tools span{display:none}
+  #brushes{position:absolute;left:0;bottom:54px;background:white;padding:5px;border-radius:13px;box-shadow:0 2px 10px #11244222}
+  #brushes .sep{display:none}
+  #zoom button{width:32px;min-width:32px}
+  #level{width:48px}
+}
+</style>
+</head>
+<body>
+<canvas id="field" aria-label="Einstein hat tiling. Drag to pan and scroll or pinch to zoom."></canvas>
+<section class="panel" id="settings">
+  <header>
+    <a href="index.html" title="All patterns" aria-label="All patterns" style="display:flex"><svg id="logo" aria-hidden="true"></svg></a>
+    <h1>Einstein Hat</h1>
+    <button id="fold" data-icon="up" aria-label="Toggle color controls" aria-expanded="true" aria-controls="controls"></button>
+  </header>
+  <div id="controls">
+    <label class="row"><span>Tiling</span><span class="select" data-icon="down">
+      <select id="tiling">
+        <option value="original">Original</option>
+        <option value="threefold">120° symmetry</option>
+      </select>
+    </span></label>
+    <label class="row"><span>Color by</span><span class="select" data-icon="down">
+      <select id="mode">
+        <option value="type">Tile type</option><option value="angle">Orientation</option>
+        <option value="mirror">Reflection</option><option value="random">Random</option>
+        <option value="single">Solid color</option>
+      </select>
+    </span></label>
+    <label class="row"><span>Palette</span><span class="select" data-icon="down"><select id="palette"></select></span></label>
+    <div id="swatches"></div>
+    <div class="buttons">
+      <button id="shuffle" data-icon="shuffle" title="Shuffle the colors">Shuffle</button>
+      <button id="reset" data-icon="reset" title="Restore this palette and its outlines">Reset</button>
+    </div>
+    <div class="row outlines">
+      <span>Hat outlines</span>
+      <input id="ink" type="color" aria-label="Outline color" title="Outline color">
+      <input id="edges" type="checkbox" role="switch" aria-label="Show hat outlines" checked>
+    </div>
+    <label class="row overlay">
+      <span>Triangle grid</span>
+      <input id="grid" type="checkbox" role="switch">
+    </label>
+    <label class="row overlay">
+      <span>Kite grid</span>
+      <input id="kites" type="checkbox" role="switch">
+    </label>
+    <label class="row overlay">
+      <span>Metatile outlines</span>
+      <input id="metatiles" type="checkbox" role="switch">
+    </label>
+    <label class="row" style="margin:12px 0 0">
+      <span id="depthLabel">Level 1</span>
+      <input id="depth" type="range" min="1" max="7" value="1" aria-label="Metatile level">
+    </label>
+  </div>
+</section>
+<div class="panel bar" id="tools">
+  <button id="pan" data-icon="hand" title="Pan (H)" aria-label="Pan" aria-pressed="true"><span>Pan</span></button>
+  <button id="paint" data-icon="brush" title="Paint individual hats (B)" aria-label="Paint" aria-pressed="false"><span>Paint</span></button>
+  <div id="brushes" hidden>
+    <div class="sep"></div>
+    <input id="brush" type="color" value="#ffba32" title="Paint color" aria-label="Paint color">
+    <button id="undo" data-icon="undo" title="Undo painting" aria-label="Undo painting" disabled></button>
+    <button id="clear" data-icon="eraser" title="Clear all painted tiles" aria-label="Clear all painted tiles" disabled></button>
+  </div>
+</div>
+<div class="panel bar" id="zoom">
+  <button id="out" data-icon="minus" title="Zoom out" aria-label="Zoom out"></button>
+  <output id="level">100%</output>
+  <button id="in" data-icon="plus" title="Zoom in" aria-label="Zoom in"></button>
+  <div class="sep"></div>
+  <button id="home" data-icon="center" title="Reset view (0)" aria-label="Reset view"></button>
+</div>
+<script>
+/*
+  Hat metatiles from Smith, Myers, Kaplan & Goodman-Strauss,
+  https://cs.uwaterloo.ca/~csk/hat/
+  Placement data derived from https://github.com/isohedral/hatviz
+BSD 3-Clause License
+
+Copyright (c) 2023, Craig S. Kaplan
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*/
+window.HatGeometry = (() => {
+  const h = Math.sqrt(3) / 2;
+  const vertices = [[0,0],[-1,-1],[0,-2],[2,-2],[2,-1],[4,-2],[5,-1],
+    [4,0],[3,0],[2,2],[0,3],[0,2],[-1,2]].map(([u,v]) => [u+v/2, v*h]);
+  const cos = [1,.5,-.5,-1,-.5,.5], sin = [0,h,h,0,-h,-h];
+
+  // Store six orientations of each subtree. Use integer axial coordinates
+  // throughout and convert to Cartesian only at the leaves.
+  function group(parts, polygon) {
+    return cos.map((_, r) => {
+      const children = parts.map(([shape, turn, u, v]) => {
+        for (let i = 0; i < r; i++) [u,v] = [-v,u+v];
+        const k = (r+turn+6)%6;
+        return {u,v,node: typeof shape === 'string' ? {type:shape,k,radius:5} : shape[k]};
+      });
+      const radius = Math.max(...children.map(({u,v,node}) =>
+        Math.sqrt(u*u+u*v+v*v) + node.radius));
+      const outline = polygon?.map(([u,v]) => {
+        const x=u+v/2, y=v*h;
+        return [x*cos[r]-y*sin[r],x*sin[r]+y*cos[r]];
+      });
+      const level=(children[0].node.level || 0)+1;
+      return {children,radius,outline,level};
+    });
+  }
+
+  // Hatviz's straight-sided supertiles change shape slightly at each step.
+  // Work in axial coordinates, with the second H corner at the origin.
+  function polygons(p,q){
+    const D=(a,b)=>2*(a*p+b*q);
+    const add=([u,v],[x,y])=>[u+x,v+y], sub=([u,v],[x,y])=>[u-x,v-y];
+    const turn=([u,v])=>[u+v,-u]; // clockwise sixth-turn
+    const cross=([u,v],[x,y])=>u*y-v*x;
+    const A=[D(9,24),D(-1,-3)], B=[D(8,21),D(3,8)], C=[D(4,10),D(6,16)];
+    const U=[D(-9,-23),D(12,31)], V=[D(-12,-31),D(3,8)], O=[0,0];
+    // L is the intersection of line OA with the line through V and -C.
+    const L=A.map(x=>x*cross(V,C)/cross(A,add(V,C)));
+    const a=turn(sub(V,L)), b=sub(sub(U,turn(a)),V);
+    return [
+      [L,O,a,U,add(V,b),V],
+      [b,add(b,turn(sub(a,b))),a].map(point=>add(point,sub(A,B))),
+      [O,sub(O,L),C,add(C,L)],
+      [O,A,B,C,add(C,L)]
+    ];
+  }
+  const pair = type => [[type,0,2,2],[type,-1,-2,4]];
+  const initial=polygons(3,-1);
+  let H = group([['H',-2,-8,4],['H',-2,-2,4],['H',2,-6,6],['H1',2,-4,2]],initial[0]);
+  let T = group([['T',3,0,4]],initial[1]);
+  let P = group(pair('P'),initial[2]), F = group(pair('F'),initial[3]);
+
+  // Each axial displacement follows x(n+2) = 3x(n+1) - x(n).
+  // Each rule specifies child, sixth-turns, u(1), u(2), v(1), v(2).
+  let p = 1, q = 0;
+  for (let n = 0; n < 20; n++) {
+    const shapes=polygons(p,q);
+    const assemble = (rules,polygon) => group(rules.map(([tile,k,a,b,c,d]) =>
+      [tile,k,2*(a*p+b*q),2*(c*p+d*q)]),polygon);
+    const strip = [[F,-1,-4,-11,3,8],[H,1,1,2,5,13],[P,1,3,8,1,3],
+      [H,2,4,11,5,12],[F,2,8,21,3,8]];
+    const hex = [[H,0,-6,-16,2,6],[H,0,-1,-4,1,3],[H,-2,-10,-25,7,18],
+      [T,0,-6,-17,3,10],[P,-2,-12,-31,11,28],[F,-2,-13,-34,7,19],
+      [P,0,-8,-20,0,0],[F,0,-3,-8,-1,-3],[P,-1,-5,-13,6,15],[F,2,-5,-12,9,23]];
+    [H,T,P,F] = [assemble(hex,shapes[0]),group([[H,-1,0,0]],shapes[1]),assemble(strip,shapes[2]),
+      assemble([...strip,[F,0,6,16,-2,-6]],shapes[3])];
+    if(n===1) for(const node of [...H,...T,...P,...F]) node.cacheable=true;
+    [p,q] = [-q,p+3*q];
+  }
+
+  // The central triangle contains a hexagon two levels down.
+  const root = H[0];
+  let u0 = 0, v0 = 0, center = root;
+  while (center.children) {
+    const {u,v,node} = center.children[3] || center.children[0];
+    u0 -= u;
+    v0 -= v;
+    center = node;
+  }
+
+  function visit(left,top,right,bottom,draw,border,stamp,part,depth) {
+    function walk(node,u,v) {
+      const x = u + v/2, y = v*h, r = node.radius;
+      if (x+r < left || x-r > right || y+r < top || y-r > bottom) return;
+      if (border && node.level===depth) border(x,y,node.outline);
+      if (stamp && node.cacheable && stamp(node,x,y)) return;
+      if (node.children) {
+        for (const child of node.children) walk(child.node,u+child.u,v+child.v);
+      } else {
+        const {k,type} = node, sign = type === 'H1' ? -1 : 1;
+        draw(cos[k],sin[k],-sign*sin[k],sign*cos[k],x,y,type);
+      }
+    }
+    if(part) walk(part,0,0);
+    else if(HatGeometry.symmetric){
+      // Three F supertiles share the 120° corner at their axial origin.
+      // Substitution alternates this corner with the tip of the smaller F.
+      for(const r of [0,2,4]) walk(F[r],0,0);
+    }else walk(root,u0,v0);
+  }
+  return {vertices,visit,symmetric:false};
+})();
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const icons={
+  up:'M6 15l6-6 6 6', down:'M6 9l6 6 6-6',
+  minus:'M5 12h14', plus:'M5 12h14M12 5v14',
+  center:'M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  shuffle:'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-2.5m6-8Q16 6 18 6h3m-3-3 3 3-3 3',
+  reset:'M3 5v6h6M3.3 11a9 9 0 1 1 2.3 7',
+  hand:'M8 12V5a1.65 1.65 0 0 1 3.3 0v5-6.5a1.65 1.65 0 0 1 3.3 0V10 5a1.65 1.65 0 0 1 3.3 0v6-3.5a1.65 1.65 0 0 1 3.3 0V14a8 8 0 0 1-8 8c-3.3 0-4.8-1-6.6-3.5L2.8 13c-1.3-2 1-4 2.7-2.1L8 14z',
+  brush:'M9 13 18.6 3.4a2.1 2.1 0 1 1 3 3L12 16m-9 5c3-1.5 1-5 4-7a3.6 3.6 0 0 1 5 5c-2 3-6 2-9 2Z',
+  undo:'M9 5 3 11l6 6M4 11h10q7 0 7 8',
+  eraser:'M7 20 3 16a2 2 0 0 1 0-3L13 3a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H7Zm0-11 9 9m-5 2h11'
+};
+for(const el of document.querySelectorAll('[data-icon]'))
+  el.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[el.dataset.icon]+'"/></svg>');
+
+// Five cluster colors, two additional orientation colors, then the outline.
+const palettes={
+  Riviera:   '2458c6 83c6ef fff6e2 ffb83f f57243 173776 5db6aa 152f55',
+  Porcelain: '3978b7 b9d9ef fbf9f1 78a7cf 153b78 e4edf4 6085ae 132d50',
+  Orchard:   '246556 8dbc8b f5e5ae f7b047 e25937 c7cf71 367f78 1d423b',
+  Sunset:    'c74649 f38c57 ffcd78 ffe7bb 733353 ef6774 b15672 502338',
+  Lavender:  '7657ba b1a1eb f4daec ffc176 473577 ed95af 6673c9 352453',
+  Earth:     '985031 d0986f f5e9ce e6b74d 485744 b7ab86 713c2b 402c23',
+  Classic:   'eeeeee 99ccff ffffff fbfafa 0088cc 75acd4 185178 1d2734',
+  Graphite:  '707477 b8bcbe f5f3eb d8d9d7 24282c 969a9d 515357 17191a'
+};
+const mode=$('mode'),palette=$('palette'),edges=$('edges'),ink=$('ink');
+const labels={
+  type:['F · Pentagon','H · Hexagon','P · Parallelogram','T · Triangle','Reflected hat'],
+  angle:['0°','60°','120°','180°','240°','300°','Reflected hat'],
+  mirror:['Standard hat','Reflected hat'], random:['Color 1','Color 2','Color 3','Color 4','Color 5'],
+  single:['All hats']
+};
+let colors=[];
+for(const name in palettes) palette.add(new Option(name,name));
+function swatches(){
+  $('swatches').replaceChildren(...labels[mode.value].map((label,i)=>{
+    const input=document.createElement('input');
+    input.type='color';
+    input.title=label;
+    input.setAttribute('aria-label',label);
+    input.value=colors[i];
+    input.oninput=()=>{colors[i]=input.value; drawSoon()};
+    return input;
+  }));
+  $('shuffle').disabled=mode.value==='single';
+  drawSoon();
+}
+function loadPalette(){
+  colors=palettes[palette.value].split(' ').map(hex=>'#'+hex);
+  ink.value=colors.pop();
+  swatches();
+}
+palette.onchange=loadPalette;
+$('reset').onclick=()=>{edges.checked=true; loadPalette()};
+mode.onchange=swatches;
+$('shuffle').onclick=()=>{
+  const n=labels[mode.value].length;
+  for(let i=n-1;i>0;i--){
+    const j=Math.floor(Math.random()*i);
+    [colors[i],colors[j]]=[colors[j],colors[i]];
+  }
+  swatches();
+};
+const metatiles=$('metatiles'),depth=$('depth');
+depth.oninput=()=>{
+  metatiles.checked=true;
+  $('depthLabel').textContent='Level '+depth.value;
+  drawSoon();
+};
+const grid=$('grid'),kites=$('kites');
+edges.onchange=metatiles.onchange=grid.onchange=kites.onchange=drawSoon;
+ink.oninput=()=>{edges.checked=true;drawSoon()};
+$('fold').onclick=()=>{
+  $('controls').hidden=!$('controls').hidden;
+  $('fold').setAttribute('aria-expanded',!$('controls').hidden);
+};
+
+const canvas=$('field'), ctx=canvas.getContext('2d',{alpha:false});
+const hat=new Path2D();
+for(const [x,y] of HatGeometry.vertices) hat.lineTo(x,y);
+hat.closePath();
+$('logo').setAttribute('viewBox','-1.6 -2.25 6.2 5.4');
+$('logo').innerHTML='<polygon points="'+HatGeometry.vertices.join(' ')+'"/>';
+const typeIndex={F:0,H:1,P:2,T:3,H1:4};
+function colorIndex(rule,a,b,x,y,type){
+  switch(rule){
+    case 'type':return typeIndex[type];
+    case 'angle':return type==='H1'?6:(Math.round(3*Math.atan2(b,a)/Math.PI)+6)%6;
+    case 'mirror':return type==='H1'?1:0;
+    case 'random':{
+      let h=Math.imul(x*2,73856093)^Math.imul(Math.round(y*2/Math.sqrt(3)),19349663);
+      return ((h^h>>>16)>>>0)%5;
+    }
+    default:return 0;
+  }
+}
+
+let cx=0,cy=0,zoom=1,width,height,dpr,base,frame;
+const layers={original:[new Map(),[]],threefold:[new Map(),[]]};
+let [painted,historyStack]=layers.original;
+$('tiling').onchange=event=>{
+  finishStroke();
+  const choice=event.target.value;
+  HatGeometry.symmetric=choice==='threefold';
+  [painted,historyStack]=layers[choice];
+  remember(new Map());
+  move(0,0);
+};
+const key=(x,y)=>x*2*10000000+Math.round(y*2/Math.sqrt(3));
+function drawSoon(){
+  if(!frame) frame=requestAnimationFrame(draw);
+}
+function draw(){
+  frame=0;
+  highlight();
+  const s=base*zoom,scale=s*dpr;
+  ctx.resetTransform();
+  ctx.fillStyle=colors[0];
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  // Reuse whole substitution patches when individual hats get small.
+  const resolution=scale<=1.5?1.5:scale<=3?3:5;
+  const style=[mode.value,...colors,edges.checked,ink.value,metatiles.checked && +depth.value<3?depth.value:0,resolution].join();
+  if(style!==lastStyle){stamps.clear();lastStyle=style}
+  const useCache=s<2.6 && mode.value!=='random';
+  ctx.imageSmoothingQuality='medium';
+  const marks=[];
+  if(useCache) for(const id of painted.keys()){
+    const x2=Math.round(id/10000000);
+    marks.push([x2/2,(id-x2*10000000)*Math.sqrt(3)/2]);
+  }
+  function stamp(node,x,y){
+    const r=node.radius;
+    // Draw patches with hand-painted hats individually.
+    if(marks.some(([mx,my])=>Math.abs(x-mx)<r && Math.abs(y-my)<r)) return false;
+    if(!stamps.has(node)){
+      const image=document.createElement('canvas');
+      image.width=image.height=Math.ceil(2*r*resolution)+4;
+      render(image.getContext('2d'),0,0,resolution,2.6,null,node);
+      stamps.set(node,image);
+    }
+    const image=stamps.get(node),size=image.width*scale/resolution;
+    ctx.resetTransform();
+    ctx.drawImage(image,(x-cx)*scale+(canvas.width-size)/2,(y-cy)*scale+(canvas.height-size)/2,size,size);
+    return true;
+  }
+  render(ctx,cx,cy,scale,s,useCache && stamp);
+  if(grid.checked) drawGrid(scale,ctx,cx,cy,dpr);
+  if(kites.checked && scale>1) drawKites(scale,ctx,cx,cy,dpr);
+  $('level').value=(zoom<.1?Math.round(zoom*1000)/10:Math.round(zoom*100))+'%';
+  $('out').disabled=zoom<=.01;
+  $('in').disabled=zoom>=16;
+}
+// Join each hexagon center to its six edge midpoints. Adjacent rows
+// supply the bottom half of each hexagon, so each edge is drawn once.
+function drawKites(scale,ctx,cx,cy,dpr){
+  const canvas=ctx.canvas;
+  const h=Math.sqrt(3),rx=canvas.width/(2*scale),ry=canvas.height/(2*scale);
+  ctx.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2);
+  ctx.beginPath();
+  for(let i=Math.ceil((cx-rx-2)/3);3*i<=cx+rx+2;i++){
+    const x=3*i-cx,offset=(i&1)*h-cy;
+    for(let y=offset+2*h*Math.ceil((-ry-h-offset)/(2*h));y<=ry+h;y+=2*h){
+      ctx.moveTo(x-2,y);
+      ctx.lineTo(x-1,y-h);
+      ctx.lineTo(x+1,y-h);
+      ctx.lineTo(x+2,y);
+      ctx.moveTo(x,y-h);
+      ctx.lineTo(x,y+h);
+      ctx.moveTo(x-1.5,y-h/2);
+      ctx.lineTo(x+1.5,y+h/2);
+      ctx.moveTo(x-1.5,y+h/2);
+      ctx.lineTo(x+1.5,y-h/2);
+    }
+  }
+  ctx.lineWidth=Math.min(.12,.8*dpr/scale);
+  ctx.strokeStyle='rgba(0,0,0,.42)';
+  ctx.stroke();
+  ctx.resetTransform();
+}
+// The three families of lattice lines have integer u, v or u+v.
+function drawGrid(scale,ctx,cx,cy,dpr){
+  const canvas=ctx.canvas;
+  const h=Math.sqrt(3)/2,rx=canvas.width/(2*scale),ry=canvas.height/(2*scale);
+  // At a distance keep every second, fourth, ... line on the same lattice.
+  const step=2**Math.max(0,Math.ceil(Math.log2(5/(h*scale))));
+  ctx.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2);
+  ctx.beginPath();
+  for(let v=Math.ceil((cy-ry)/(h*step))*step;v*h<=cy+ry;v+=step){
+    ctx.moveTo(-rx,v*h-cy);
+    ctx.lineTo(rx,v*h-cy);
+  }
+  for(const slope of [-1/Math.sqrt(3),1/Math.sqrt(3)]){
+    const center=cx-slope*cy,span=rx+Math.abs(slope)*ry;
+    for(let u=Math.ceil((center-span)/step)*step;u<=center+span;u+=step){
+      ctx.moveTo(u-center-slope*ry,-ry);
+      ctx.lineTo(u-center+slope*ry,ry);
+    }
+  }
+  ctx.lineWidth=Math.min(dpr,h*scale*step/9)/scale;
+  ctx.strokeStyle='rgba(10,24,49,.34)';
+  ctx.stroke();
+  ctx.resetTransform();
+}
+const stamps=new Map();
+let lastStyle;
+function render(ctx,cx,cy,scale,s,stamp,part){
+  const canvas=ctx.canvas,rx=canvas.width/(2*scale),ry=canvas.height/(2*scale);
+  const rule=mode.value,outline=edges.checked,stroke=ink.value;
+  ctx.lineJoin='round';
+  ctx.lineWidth=outline?Math.min(.19,3/s,.27/Math.sqrt(s)):1/scale;
+  ctx.strokeStyle=stroke;
+  const level=+depth.value;
+  // The cache holds level 3 patches. Draw larger polygons over the assembled view.
+  const boundaries=metatiles.checked && (!part || level<3) && new Path2D();
+  function addBorder(x,y,polygon){
+    x-=cx; y-=cy;
+    boundaries.moveTo(x+polygon[0][0],y+polygon[0][1]);
+    for(let i=1;i<polygon.length;i++) boundaries.lineTo(x+polygon[i][0],y+polygon[i][1]);
+    boundaries.closePath();
+  }
+  HatGeometry.visit(cx-rx,cy-ry,cx+rx,cy+ry,(a,b,c,d,x,y,type)=>{
+    ctx.setTransform(a*scale,b*scale,c*scale,d*scale,(x-cx)*scale+canvas.width/2,(y-cy)*scale+canvas.height/2);
+    ctx.fillStyle=(!part && painted.get(key(x,y)))||colors[colorIndex(rule,a,b,x,y,type)];
+    if(!outline) ctx.strokeStyle=ctx.fillStyle;
+    ctx.fill(hat);
+    ctx.stroke(hat);
+  },boundaries && addBorder,stamp,part,level);
+  if(boundaries){
+    ctx.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2);
+    const size=2.618**(level-1);
+    const w=Math.min(.42*size, .68*Math.sqrt(size/s), 5/s);
+    ctx.strokeStyle='white';
+    ctx.lineWidth=w*1.6;
+    ctx.stroke(boundaries);
+    ctx.strokeStyle='#101928';
+    ctx.lineWidth=w;
+    ctx.stroke(boundaries);
+  }
+  ctx.resetTransform();
+}
+function resize(){
+  width=innerWidth; height=innerHeight;
+  base=Math.max(16,Math.min(30,width/48));
+  dpr=devicePixelRatio;
+  canvas.width=Math.round(width*dpr);
+  canvas.height=Math.round(height*dpr);
+  drawSoon();
+}
+function move(x,y){
+  cx=Math.min(1e6,Math.max(-1e6,x));
+  cy=Math.min(1e6,Math.max(-1e6,y));
+  drawSoon();
+}
+function magnify(factor,x=width/2,y=height/2){
+  const next=Math.min(16,Math.max(.01,zoom*factor));
+  const delta=(1/zoom-1/next)/base;
+  zoom=next;
+  move(cx+(x-width/2)*delta,cy+(y-height/2)*delta);
+}
+$('in').onclick=()=>magnify(1.25);
+$('out').onclick=()=>magnify(.8);
+$('home').onclick=()=>{zoom=1;move(0,0)};
+canvas.addEventListener('wheel',event=>{
+  event.preventDefault();
+  const delta=event.deltaY*(event.deltaMode?16:1);
+  magnify(Math.exp(-delta*(event.ctrlKey ? .01 : .002)),event.clientX,event.clientY);
+},{passive:false});
+// Safari reports trackpad pinches as gestures instead of wheel events.
+let lastScale=1;
+canvas.addEventListener('gesturestart',e=>{e.preventDefault();lastScale=1});
+canvas.addEventListener('gesturechange',e=>{
+  e.preventDefault();
+  if(fingers.size<2) magnify(e.scale/lastScale,e.clientX,e.clientY);
+  lastScale=e.scale;
+});
+
+// Painting is a separate layer, so changing a palette preserves hand-painted hats.
+let painting=false,space=false,stroke=null;
+function setTool(on){
+  painting=on;
+  $('pan').setAttribute('aria-pressed',!on);
+  $('paint').setAttribute('aria-pressed',on);
+  $('brushes').hidden=!on;
+  canvas.classList.toggle('paint',on);
+}
+$('pan').onclick=()=>setTool(false);
+$('paint').onclick=()=>setTool(true);
+function tileAt(px,py){
+  const x=cx+(px-width/2)/(base*zoom),y=cy+(py-height/2)/(base*zoom);
+  let tile;
+  HatGeometry.visit(x,y,x,y,(a,b,c,d,tx,ty,type)=>{
+    const u=x-tx,v=y-ty;
+    if(ctx.isPointInPath(hat,a*u+b*v,c*u+d*v))
+      tile={id:key(tx,ty),index:colorIndex(mode.value,a,b,tx,ty,type)};
+  });
+  return tile;
+}
+function dab(px,py){
+  const color=$('brush').value,id=tileAt(px,py)?.id;
+  if(id===undefined||painted.get(id)===color) return;
+  if(!stroke.has(id)) stroke.set(id,painted.get(id));
+  painted.set(id,color);
+  drawSoon();
+}
+function remember(changes){
+  if(changes.size) historyStack.push(changes);
+  if(historyStack.length>100) historyStack.shift();
+  $('undo').disabled=!historyStack.length;
+  $('clear').disabled=!painted.size;
+}
+function restore(changes){
+  for(const [id,color] of changes) color?painted.set(id,color):painted.delete(id);
+  drawSoon();
+}
+$('undo').onclick=()=>{
+  restore(historyStack.pop());
+  remember(new Map());
+};
+$('clear').onclick=()=>{
+  const old=new Map(painted);
+  painted.clear();
+  remember(old);
+  drawSoon();
+};
+const fingers=new Map();
+function gesture(){
+  const [p,q]=fingers.values();
+  if(!q) return [p.x,p.y,0];
+  return [(p.x+q.x)/2,(p.y+q.y)/2,Math.hypot(p.x-q.x,p.y-q.y)];
+}
+function finishStroke(cancel=false){
+  if(!stroke) return;
+  if(cancel) restore(stroke);
+  else remember(stroke);
+  stroke=null;
+}
+canvas.onpointerdown=e=>{
+  if(e.button>1) return;
+  canvas.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(fingers.size===1 && painting && !space && e.button===0){
+    stroke=new Map();
+    dab(e.clientX,e.clientY);
+  }else{
+    finishStroke(true);
+    canvas.classList.add('drag');
+  }
+};
+let current;
+function highlight(swatch){
+  if(current===swatch) return;
+  current?.classList.remove('current');
+  current=swatch;
+  current?.classList.add('current');
+}
+canvas.onpointerleave=()=>highlight();
+canvas.onpointermove=e=>{
+  if(!fingers.has(e.pointerId)){
+    const tile=tileAt(e.clientX,e.clientY);
+    highlight(tile && !painted.has(tile.id)?$('swatches').children[tile.index]:undefined);
+    return;
+  }
+  highlight();
+  const [ox,oy,oldDist]=gesture();
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const [x,y,dist]=gesture(),dx=x-ox,dy=y-oy;
+  if(stroke){
+    const n=Math.ceil(Math.hypot(dx,dy)/(base*zoom*.5));
+    for(let i=1;i<=n;i++) dab(ox+dx*i/n,oy+dy*i/n);
+  }else{
+    move(cx-dx/(base*zoom),cy-dy/(base*zoom));
+    if(oldDist && dist) magnify(dist/oldDist,x,y);
+  }
+};
+canvas.onlostpointercapture=e=>{
+  fingers.delete(e.pointerId);
+  finishStroke();
+  if(!fingers.size) canvas.classList.remove('drag');
+};
+window.onkeydown=e=>{
+  if(e.metaKey||e.ctrlKey){
+    if(e.key==='z' && historyStack.length){e.preventDefault();$('undo').click()}
+    return;
+  }
+  if(e.target.matches('input,select')) return;
+  switch(e.key.toLowerCase()){
+    case 'h':setTool(false);break;
+    case 'b':setTool(true);break;
+    case '=':case '+':magnify(1.25);break;
+    case '-':magnify(.8);break;
+    case '0':$('home').click();break;
+    case ' ':space=true;break;
+  }
+};
+window.onkeyup=e=>{if(e.key===' ') space=false};
+window.onblur=()=>{space=false};
+window.onresize=resize;
+resize();
+loadPalette();
+window.quiltOutput={
+  view:()=>({cx,cy,s:base*zoom,width,height}),
+  render(c,x,y,scale){
+    const s=base*zoom;
+    render(c,x,y,scale,s);
+    if(grid.checked) drawGrid(scale,c,x,y,scale/s);
+    if(kites.checked && s*dpr>1) drawKites(scale,c,x,y,scale/s);
+  }
+};
+</script>
+<script src="print.js"></script>
+</body>
+</html>
