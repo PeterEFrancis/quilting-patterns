@@ -34,31 +34,149 @@ window.PrintLayout=(()=>{
     }
     const path=rs=>rs.map(r=>'M'+r.map(([u,v])=>
       [+(u-left).toFixed(6),+(v-top).toFixed(6)]).join('L')+'Z').join('');
-    return {width,height,finishedW,finishedH,cut:path(cut),stitch:seam?path(stitch):''};
+    const points=cut.flat().map(([u,v])=>[u-left,v-top]);
+    return {width,height,finishedW,finishedH,cut:path(cut),stitch:seam?path(stitch):'',points};
+  }
+  const pad=.12,caption=.25,gap=.06,eps=1e-8;
+
+  // Only the convex hull of the outer cutting line affects the rotated bounds.
+  function hull(points){
+    const sorted=points.slice().sort(([x,y],[u,v])=>x-u||y-v);
+    function chain(pts){
+      const out=[];
+      for(const p of pts){
+        while(out.length>=2){
+          const [x,y]=out.at(-2),[u,v]=out.at(-1);
+          if((u-x)*(p[1]-y)>(v-y)*(p[0]-x))break;
+          out.pop();
+        }
+        out.push(p);
+      }
+      out.pop();
+      return out;
+    }
+    return chain(sorted).concat(chain(sorted.reverse()));
+  }
+  function bounds(points,angle){
+    const a=Math.cos(angle),b=Math.sin(angle);
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+    for(const [x,y] of points){
+      const u=a*x-b*y,v=b*x+a*y;
+      left=Math.min(left,u);right=Math.max(right,u);
+      top=Math.min(top,v);bottom=Math.max(bottom,v);
+    }
+    return {angle,a,b,left,top,width:right-left,height:bottom-top};
+  }
+  function orientations(item,w,h){
+    if(!item.turns){
+      const half=Math.PI/2,angles=new Set([0,half,Math.PI]);
+      const points=item.hull=hull(item.points);
+      points.forEach(([x,y],i)=>{
+        const [u,v]=points.at(i-1);
+        const angle=(Math.PI-Math.atan2(y-v,x-u))%half;
+        angles.add(angle);angles.add(angle+half);
+      });
+      item.turns=[...angles].sort((a,b)=>a-b).map(angle=>bounds(points,angle));
+    }
+    const turns=item.turns.slice(0,-1);
+    if(turns.some(t=>t.width<=w+eps && t.height<=h+eps))return turns;
+    // Between edge alignments, both spans are sinusoidal. A long piece can
+    // also fit diagonally where it uses equal fractions of the two page axes.
+    const diff=t=>t.width*h-t.height*w;
+    for(let i=1;i<item.turns.length;i++){
+      const a=item.turns[i-1],b=item.turns[i],d=b.angle-a.angle;
+      if(diff(a)*diff(b)>=0)continue;
+      const offset=Math.atan(Math.sin(d)/(Math.cos(d)-diff(b)/diff(a)));
+      turns.push(bounds(item.hull,a.angle+offset));
+    }
+    return turns;
   }
   function fitScale(shapes,scale,w,h,seam){
     for(const p of shapes){
-      scale=Math.min(scale,w/p.w,h/p.h);
       // At a miter limit of four, neither side can grow by more than 4 seams.
-      if(!seam || (p.w*scale+8*seam<=w && p.h*scale+8*seam<=h))continue;
-      const fits=s=>{
-        const item=piece(p,s,seam);
-        return item.width<=w && item.height<=h;
-      };
-      if(fits(scale))continue;
+      if(p.w*scale+8*seam<=w && p.h*scale+8*seam<=h)continue;
+      const ratio=s=>Math.min(...orientations(piece(p,s,seam),w,h).map(t=>Math.max(t.width/w,t.height/h)));
+      const factor=ratio(scale);
+      if(factor<=1)continue;
+      if(!seam){scale/=factor;continue}
       // The allowance stays fixed as the finished piece shrinks.
-      let lo=0,hi=scale;
+      let lo=0,hi=Math.min(scale,Math.hypot(w,h)/Math.max(p.w,p.h));
       for(let i=0;i<18;i++){
         const mid=(lo+hi)/2;
-        if(fits(mid))lo=mid;else hi=mid;
+        if(ratio(mid)<=1)lo=mid;else hi=mid;
       }
       scale=lo;
     }
     return scale;
   }
-  function pagesFor(pieces,pageWidth,pageHeight){
+  // Keep the maximal empty rectangles so a tall piece can span several rows.
+  function occupy(free,{x,y,w,h}){
+    const next=[];
+    for(const r of free){
+      const right=r.x+r.w,bottom=r.y+r.h;
+      if(x>=right-eps || y>=bottom-eps || x+w<=r.x+eps || y+h<=r.y+eps){
+        next.push(r);continue;
+      }
+      if(x>r.x+eps)next.push({...r,w:x-r.x});
+      if(y>r.y+eps)next.push({...r,h:y-r.y});
+      if(right>x+w+eps)next.push({...r,x:x+w,w:right-x-w});
+      if(bottom>y+h+eps)next.push({...r,y:y+h,h:bottom-y-h});
+    }
+    return next.filter((r,i)=>!next.some((s,j)=>i!==j && s.x<=r.x && s.y<=r.y &&
+      s.x+s.w>=r.x+r.w && s.y+s.h>=r.y+r.h && (j<i || s.w>r.w || s.h>r.h)));
+  }
+  function arrange(pieces,pageWidth,pageHeight){
+    const W=pageWidth-2*pad,H=pageHeight-2*pad-caption;
+    const groups=[],split=[];
+    pieces.forEach((item,index)=>{
+      const text=letter(index)+'   '+item.finishedW.toFixed(2)+' × '+item.finishedH.toFixed(2)+' in';
+      const choices=orientations(item,W,H).map(t=>({...t,item,text,
+        w:Math.max(1.48,t.width)+2*pad,h:t.height+caption+2*pad}));
+      const fits=choices.filter(t=>t.w<=pageWidth+eps && t.h<=pageHeight+eps);
+      if(fits.length){
+        groups.push(fits.sort((a,b)=>a.w*a.h-b.w*b.h || a.angle-b.angle));
+      }else{
+        for(const t of choices){
+          t.cols=Math.ceil((t.width+2*gap)/W);
+          t.rows=Math.ceil((t.height+2*gap)/H);
+        }
+        split.push(choices.sort((a,b)=>a.cols*a.rows-b.cols*b.rows || a.angle-b.angle)[0]);
+      }
+    });
+    function pack(order,score){
+      const sheets=[];
+      for(const choices of groups.slice().sort(([a],[b])=>order(b)-order(a))){
+        for(let i=0;i<=sheets.length;i++){
+          const sheet=sheets[i]??{pieces:[],free:[{x:0,y:0,w:pageWidth,h:pageHeight}]};
+          let best,cost=Infinity;
+          for(const r of sheet.free)for(const t of choices){
+            if(t.w>r.w+eps || t.h>r.h+eps)continue;
+            const value=score(t,r);
+            if(value<cost-eps){best={...t,x:r.x,y:r.y};cost=value}
+          }
+          if(!best)continue;
+          sheet.pieces.push(best);
+          sheet.free=occupy(sheet.free,best);
+          sheets[i]=sheet;
+          break;
+        }
+      }
+      return sheets;
+    }
+    const area=t=>t.w*t.h, snug=(t,r)=>Math.min(r.w-t.w,r.h-t.h);
+    // Preserve the original orientation when it fits. Retry with compact,
+    // wide and tall placements before committing to extra sheets.
+    let sheets=pack(t=>t.h,t=>t.angle?1:0);
+    for(const [order,score] of [[area,area],[area,snug],[area,t=>t.h],[area,t=>t.w]]){
+      if(sheets.length<=1)break;
+      const other=pack(order,score);
+      if(other.length<sheets.length)sheets=other;
+    }
+    return {sheets,split,count:sheets.length+split.reduce((n,t)=>n+t.cols*t.rows,0)};
+  }
+  function pagesFor(pieces,pageWidth,pageHeight,layout=arrange(pieces,pageWidth,pageHeight)){
     // The viewBox and all drawing coordinates are in physical inches.
-    const pages=[],sheets=[],pad=.12,caption=.25;
+    const pages=[];
     function page(){
       const svg=element('svg',{xmlns:'http://www.w3.org/2000/svg',width:pageWidth+'in',height:pageHeight+'in',
         viewBox:'0 0 '+pageWidth+' '+pageHeight,'font-family':'Arial, sans-serif','font-size':.14});
@@ -69,56 +187,27 @@ window.PrintLayout=(()=>{
     function label(svg,x,y,text){
       element('text',{x,y,'text-anchor':'middle',fill:'black'},svg).textContent=text;
     }
-    function outline(target,item,x,y){
-      const group=element('g',{transform:'translate('+x+' '+y+')',fill:'none',
-        stroke:'black','stroke-width':.01,'stroke-linejoin':'round'},target);
+    function outline(target,{item,a,b,left,top},x,y){
+      // Apply the same rigid motion to both lines. Labels stay upright.
+      const group=element('g',{transform:`matrix(${a} ${b} ${-b} ${a} ${x-left} ${y-top})`,
+        fill:'none',stroke:'black','stroke-width':.01,'stroke-linejoin':'round'},target);
       element('path',{d:item.cut},group);
       if(item.stitch)element('path',{d:item.stitch,'stroke-dasharray':'.06 .04'},group);
     }
-    const items=pieces.map((item,index)=>{
-      const text=letter(index)+'   '+item.finishedW.toFixed(2)+' × '+item.finishedH.toFixed(2)+' in';
-      return {...item,text,w:Math.max(1.48,item.width)+2*pad,h:item.height+caption+2*pad};
-    });
-
-    // Pack tallest first into horizontal rows, preserving the piece orientation.
-    for(const item of items.slice().sort((a,b)=>b.h-a.h)){
-      if(item.w>pageWidth || item.h>pageHeight) continue;
-      let row;
-      for(const sheet of sheets){
-        row=sheet.rows.find(r=>r.w+item.w<=pageWidth);
-        if(row) break;
-      }
-      if(!row){
-        let sheet=sheets.find(s=>s.h+item.h<=pageHeight);
-        if(!sheet) sheets.push(sheet={rows:[],h:0});
-        sheet.rows.push(row={pieces:[],w:0});
-        sheet.h+=item.h;
-      }
-      row.pieces.push(item);
-      row.w+=item.w;
-    }
-    for(const sheet of sheets){
+    for(const sheet of layout.sheets){
       const svg=page();
-      let y=(pageHeight-sheet.h)/2+pad;
-      for(const row of sheet.rows){
-        let x=(pageWidth-row.w)/2;
-        for(const item of row.pieces){
-          const mid=x+item.w/2;
-          label(svg,mid,y+.14,item.text);
-          outline(svg,item,mid-item.width/2,y+caption);
-          x+=item.w;
-        }
-        y+=row.pieces[0].h;
+      const dx=(pageWidth-Math.max(...sheet.pieces.map(p=>p.x+p.w)))/2;
+      const dy=(pageHeight-Math.max(...sheet.pieces.map(p=>p.y+p.h)))/2;
+      for(const item of sheet.pieces){
+        const mid=dx+item.x+item.w/2,y=dy+item.y+pad;
+        label(svg,mid,y+.14,item.text);
+        outline(svg,item,mid-item.width/2,y+caption);
       }
     }
 
-    // Equal trim frames join edge to edge. The outer margin inside the
-    // frames keeps the perimeter stroke clear of the clipping boundary.
-    for(const item of items){
-      if(item.w<=pageWidth && item.h<=pageHeight) continue;
-      const gap=.06;
-      const cols=Math.ceil((item.width+2*gap)/(pageWidth-2*pad));
-      const rows=Math.ceil((item.height+2*gap)/(pageHeight-2*pad-caption));
+    // Equal trim frames join edge to edge only for pieces too big in every orientation.
+    for(const item of layout.split){
+      const {cols,rows}=item;
       const w=(item.width+2*gap)/cols,h=(item.height+2*gap)/rows;
       const x=(pageWidth-w)/2,y=(pageHeight-h+caption)/2;
       for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
@@ -133,5 +222,5 @@ window.PrintLayout=(()=>{
     }
     return pages;
   }
-  return {piece,fitScale,pagesFor};
+  return {piece,fitScale,arrange,pagesFor};
 })();

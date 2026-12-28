@@ -146,36 +146,51 @@
       imageOnly?'The image fits one sheet without labels or scale marks.':'',
       imageOnly && templates.checked?'Finished size applies to templates only.':'',
       !imageOnly && design.checked && templates.checked?'Design and templates share one scale.':'',
+      templates.checked?'Pieces rotate to fit the paper.':'',
       sized?'Large prints span multiple sheets. Print at 100% and check the 1-inch square.':''
     ].filter(Boolean).join(' ');
     const paper=$('printPaper').value;
-    let [pw,ph]=paper==='letter'?[8.5,11]:[210/25.4,297/25.4];
+    const [pw,ph]=paper==='letter'?[8.5,11]:[210/25.4,297/25.4];
     // Keep a full template on one page even when the crop clips most of it.
     function fitScale(w,h){
       const size=Math.min((w-1.04)/area.w,(h-2.36)/area.h);
       return templates.checked?PrintLayout.fitScale(selected,size,w-1.29,h-2.86,seam):size;
     }
     const portraitScale=sized && fitScale(pw,ph),landscapeScale=sized && fitScale(ph,pw);
-    const landscape=sized?landscapeScale>portraitScale:area.w>area.h;
-    if(landscape)[pw,ph]=[ph,pw];
-    // Half-inch margins, a measured header and a little rounding clearance.
-    const bw=pw-1.04,bh=ph-2.36;
-    if(fit && sized)scale=landscape?landscapeScale:portraitScale;
+    const preferWide=sized?landscapeScale>portraitScale:area.w>area.h;
+    if(fit && sized)scale=Math.max(landscapeScale,portraitScale);
     if(!design.checked && !templates.checked)return report('Choose what to print.');
     if(sized && (!Number.isFinite(scale)||scale<=0))return report('Enter a positive size.');
     if(sized && document.activeElement!==widthInput)widthInput.value=fixed(area.w*scale);
     if(sized && document.activeElement!==heightInput)heightInput.value=fixed(area.h*scale);
-    const designScale=imageOnly?Math.min(bw/area.w,(ph-1.04)/area.h):scale;
-    const w=designScale*area.w,h=designScale*area.h;
-    const cols=imageOnly?1:Math.ceil(w/bw-1e-9),rows=imageOnly?1:Math.ceil(h/bh-1e-9);
-    if((design.checked && cols*rows>500) || (templates.checked && selected.some(p=>
-      Math.ceil(p.w*scale/(bw-.24))*Math.ceil(p.h*scale/(bh-.49))>500)))
-      return report('Over 500 sheets. Choose a smaller size or a larger selection.');
+    const tooLarge='Over 500 sheets. Choose a smaller size or a larger selection.';
+    if(templates.checked && selected.some(p=>Math.max(p.w,p.h)*scale>500*Math.hypot(pw,ph)))
+      return report(tooLarge);
     const pieces=templates.checked?selected.map(p=>PrintLayout.piece(p,scale,seam)):[];
-    if(templates.checked)previewShapes(pieces);
-    const pages=PrintLayout.pagesFor(pieces,bw,bh);
-    const count=(design.checked?cols*rows:0)+pages.length;
+    function option(landscape){
+      // Half-inch margins, a measured header and a little rounding clearance.
+      const bw=(landscape?ph:pw)-1.04,bh=(landscape?pw:ph)-2.36;
+      const designScale=imageOnly?Math.min(bw/area.w,(bh+1.32)/area.h):scale;
+      const w=designScale*area.w,h=designScale*area.h;
+      const cols=imageOnly?1:Math.ceil(w/bw-1e-9),rows=imageOnly?1:Math.ceil(h/bh-1e-9);
+      const layout=PrintLayout.arrange(pieces,bw,bh);
+      const count=(design.checked?cols*rows:0)+layout.count;
+      return {landscape,bw,bh,w,h,cols,rows,designScale,layout,count};
+    }
+    let choice=option(preferWide);
+    if(choice.layout.count>1){
+      const other=option(!preferWide);
+      // Keep the requested scale and avoid adding sheets to the design.
+      if((!design.checked || other.cols*other.rows<=choice.cols*choice.rows) &&
+         (other.layout.split.length<choice.layout.split.length ||
+          (other.layout.split.length===choice.layout.split.length && other.count<choice.count)))choice=other;
+    }
+    const {landscape,bw,bh,w,h,cols,rows,designScale,layout:placement,count}=choice;
+    if((design.checked && cols*rows>500) || placement.split.some(t=>t.cols*t.rows>500))
+      return report(tooLarge);
     if(!count)return report('Select an area containing a piece.');
+    if(templates.checked)previewShapes(pieces);
+    const pages=PrintLayout.pagesFor(pieces,bw,bh,placement);
     const templateNote=seam?
       seamWidth.selectedOptions[0].text+' allowance · Solid cut line · Dashed stitch line · Finished sizes · Print at 100%':
       'Finished size · No seam allowance · Print at 100%';
