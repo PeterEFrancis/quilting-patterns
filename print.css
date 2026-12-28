@@ -35,14 +35,19 @@
 #printConfig{padding:21px 22px}
 .printCheck{margin:12px 0;cursor:pointer}
 .printCheck input{height:17px;width:17px;margin:0;accent-color:var(--blue)}
-#printMode{display:flex;margin:0 0 16px 26px;padding:3px;gap:3px;background:#edf0f5;border-radius:10px}
-#printMode label{position:relative;flex:1;text-align:center;padding:7px 2px;font-size:13px;border-radius:7px;color:#4d5c75}
-#printMode input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0}
-#printMode label:has(:checked){background:white;color:var(--blue);box-shadow:0 1px 4px #19284820;font-weight:600}
-#printMode label:has(:focus-visible){outline:2px solid var(--blue)}
+.printSwitch{display:flex;margin:0 0 16px;padding:3px;gap:3px;background:#edf0f5;border-radius:10px}
+.printSwitch label{position:relative;flex:1;text-align:center;padding:7px 2px;font-size:13px;border-radius:7px;color:#4d5c75}
+.printSwitch input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0}
+.printSwitch label:has(:checked){background:white;color:var(--blue);box-shadow:0 1px 4px #19284820;font-weight:600}
+.printSwitch label:has(:focus-visible){outline:2px solid var(--blue)}
 #printConfig hr{border:0;border-top:1px solid var(--line);margin:17px 0 13px}
 #printConfig select{appearance:auto;width:163px;padding:0 6px}
-#printTraceOptions{margin-left:26px}
+#printMode,#paperOptions:not([hidden])~#printTraceOptions{margin-left:26px}
+#stlStyle{margin-top:10px}
+#stlOptions .printRow{margin-bottom:12px}
+#stlOptions select{width:142px}
+#stlThickness{width:76px;height:32px;border:1px solid var(--line);border-radius:7px;padding:0 8px;cursor:text}
+#printOptions:has(#printStl:checked) #printShapes svg{fill:#8eb3fa}
 #printTraceOptions .printCheck{margin:0}
 #printTraceOptions #printSeam{width:76px;height:32px}
 #printSeam:disabled{opacity:.55;cursor:default}
@@ -58,8 +63,8 @@
 #printFoot{border-top:1px solid var(--line)}
 #printInfo{font-size:13px;color:#4d5d72;line-height:1.4;margin-right:auto}
 #printFoot button{padding:0 15px;height:38px}
-#printOptions #printNow{background:var(--blue);color:white}
-#printOptions #printNow:hover{background:#17469f}
+#printOptions :is(#printNow,#stlDownload){background:var(--blue);color:white}
+#printOptions :is(#printNow,#stlDownload):hover{background:#17469f}
 #printSheets{display:none}
 @media(max-width:740px){
   #printMain{display:block}

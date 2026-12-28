@@ -44,9 +44,10 @@ window.PrintLayout=(()=>{
     }
     const path=rs=>rs.map(r=>'M'+r.map(([u,v])=>
       [+(u-left).toFixed(6),+(v-top).toFixed(6)]).join('L')+'Z').join('');
-    const points=cut.flat().map(([u,v])=>[u-left,v-top]);
+    const cutRings=cut.map(r=>r.map(([u,v])=>[u-left,v-top]));
+    const points=cutRings.flat();
     const inside=stitch.map(r=>r.map(([u,v])=>[u-left,v-top]));
-    return {width,height,finishedW,finishedH,cut:path(cut),stitch:seam?path(stitch):'',points,inside};
+    return {width,height,finishedW,finishedH,cut:path(cut),stitch:seam?path(stitch):'',points,inside,cutRings};
   }
   const pad=.12,caption=.25,gap=.06,eps=1e-8;
 

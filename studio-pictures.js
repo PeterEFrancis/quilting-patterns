@@ -187,7 +187,7 @@ window.studioPictures=(()=>{
       sym(5.5,6.5,'01',[.75,1.75]);
       sym(6.5,7.5,'032',[1.75,3],4.5);
       sym(7.5,9,'02',[4.5,4]);
-      sym(9,11,'0402',[1,3],[1,4],[4,3.5]);
+      sym(9,11,'0402',[1,3],[1,3.5],[4,3.5]);
       sym(11,12,'4');
     });
   block('desert-cactus',12,16,51,'Sand|Cactus|New growth|Clay pots|Painted bands',

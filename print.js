@@ -3,17 +3,20 @@
   const css=document.createElement('link'),paperStyle=document.createElement('style');
   css.rel='stylesheet';css.href='print.css';
   document.head.append(css,paperStyle);
-  await Promise.all(['print-shapes.js','print-layout.js','print-guide.js','vendor/clipper.min.js'].map(src=>new Promise((resolve,reject)=>{
+  const load=src=>new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     script.src=src;script.onload=resolve;script.onerror=reject;
     document.head.append(script);
-  })));
+  });
+  await Promise.all(['print-shapes.js','print-layout.js','print-guide.js','vendor/clipper.min.js'].map(load));
 
   if(source.pattern?.build)source.setOrientations(PrintShapes.orientations(source.pattern));
   const $=id=>document.getElementById(id);
+  // Portrait dimensions in millimeters, shared by layout and the print stylesheet.
+  const paperSizes={letter:[215.9,279.4],a4:[210,297],a3:[297,420],a2:[420,594],a1:[594,841],a0:[841,1189]};
   const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></svg>';
   document.body.insertAdjacentHTML('beforeend',`
-    <button class="panel" id="printOpen" aria-label="Print" title="Print pattern or templates">${icon}<span>Print</span></button>
+    <button class="panel" id="printOpen" aria-label="Print" title="Print pattern, templates or 3D stencils">${icon}<span>Print</span></button>
     <dialog id="printOptions" aria-labelledby="printHeading">
       <div id="printTitle">
         <h2 id="printHeading">Print · ${document.title}</h2>
@@ -44,17 +47,34 @@
           <div id="printTray"><h3 id="printShapeCount"></h3><div id="printShapes"></div></div>
         </div>
         <div id="printConfig">
-          <h3>Include</h3>
-          <label class="printCheck"><input type="checkbox" id="printDesign" checked>Selected design</label>
-          <div id="printMode" role="radiogroup" aria-label="Selected design output">
-            <label><input type="radio" name="designMode" id="printToScale" checked>To scale</label>
-            <label><input type="radio" name="designMode" id="printAsImage">Image only</label>
+          <div class="printSwitch" id="printFormat" role="radiogroup" aria-label="Output">
+            <label><input type="radio" name="format" id="printSheetsMode" checked>Paper</label>
+            <label><input type="radio" name="format" id="printStl">3D print · STL</label>
           </div>
-          <label class="printCheck"><input type="checkbox" id="printGuide" checked>Lettered assembly guide</label>
-          <label class="printCheck"><input type="checkbox" id="printTemplates" checked>Tracing templates</label>
+          <div id="paperOptions">
+            <h3>Include</h3>
+            <label class="printCheck"><input type="checkbox" id="printDesign" checked>Selected design</label>
+            <div id="printMode" class="printSwitch" role="radiogroup" aria-label="Selected design output">
+              <label><input type="radio" name="designMode" id="printToScale" checked>To scale</label>
+              <label><input type="radio" name="designMode" id="printAsImage">Image only</label>
+            </div>
+            <label class="printCheck"><input type="checkbox" id="printGuide" checked>Lettered assembly guide</label>
+            <label class="printCheck"><input type="checkbox" id="printTemplates" checked>Tracing templates</label>
+          </div>
+          <div id="stlOptions" hidden>
+            <h3>Stencil style</h3>
+            <div id="stlStyle" class="printSwitch" role="radiogroup" aria-label="Stencil style">
+              <label><input type="radio" name="stencil" id="stlSolid">Solid</label>
+              <label><input type="radio" name="stencil" id="stlOutline" checked>Outline</label>
+            </div>
+            <label class="printRow">Piece<select id="stlPiece"></select></label>
+            <label class="printRow">Thickness (mm)<input id="stlThickness" type="number" value="2" min=".1" step=".1" inputmode="decimal"></label>
+          </div>
           <div id="printTraceOptions">
             <div class="printRow">
               <label class="printCheck"><input type="checkbox" id="printAllowance">Seam allowance</label>
+              <label class="printCheck" hidden><input type="checkbox" id="stlAllowance" checked>Seam allowance</label>
+              <span id="stlWidthLabel" hidden>Seam allowance</span>
               <select id="printSeam" aria-label="Seam allowance width" disabled>
                 <option value=".125">⅛ in</option>
                 <option value=".25" selected>¼ in</option>
@@ -66,27 +86,32 @@
             <p id="printTraceHint"></p>
           </div>
           <hr>
-          <div class="printRow" id="printSizeHeading"><h3>Finished size</h3><button id="printFit" class="printLink">Fit to page</button></div>
+          <div class="printRow" id="printSizeHeading"><h3 id="printSizeLabel">Finished size</h3><button id="printFit" class="printLink">Fit to page</button></div>
           <div id="printSize">
             <label>Width (in)<input id="printWidth" type="number" min=".01" step="any" inputmode="decimal"></label>
             <label>Height (in)<input id="printHeight" type="number" min=".01" step="any" inputmode="decimal"></label>
           </div>
-          <label class="printRow">Paper<select id="printPaper"><option value="letter">US Letter</option><option value="a4">A4</option></select></label>
+          <label class="printRow" id="paperChoice">Paper<select id="printPaper"></select></label>
           <p id="printHint"></p>
         </div>
       </div>
       <div id="printFoot">
         <output id="printInfo"></output>
         <button id="printCancel">Cancel</button><button id="printNow">${icon} Print</button>
+        <button id="stlDownload" hidden>Download STL</button>
       </div>
     </dialog>
     <div id="printSheets"></div>`);
 
   const {Path,shape,intersects}=PrintShapes;
+  for(const key of Object.keys(paperSizes))
+    $('printPaper').add(new Option(key==='letter'?'US Letter':key.toUpperCase(),key));
   const dialog=$('printOptions'),crop=$('printCrop'),image=$('printImage'),sheets=$('printSheets');
   const widthInput=$('printWidth'),heightInput=$('printHeight');
   const design=$('printDesign'),guide=$('printGuide'),templates=$('printTemplates'),go=$('printNow');
   const allowance=$('printAllowance'),seamWidth=$('printSeam');
+  const stencil=$('printStl'),outline=$('stlOutline'),pieceChoice=$('stlPiece');
+  const thickness=$('stlThickness'),download=$('stlDownload');
   let view,original,rect,area,drag,scale,fit=true,selected=[],plan;
   const fixed=n=>String(+n.toFixed(3));
 
@@ -111,20 +136,20 @@
           }
       }
     }else if(pattern?.visit){
-      pattern.visit(x,y,x+w,y+h,(points,g,id,kind,size=kind)=>{
-        if(mark)return mark(kind,[points],0,0,source.pieceColor(g,id,size,points));
+      pattern.visit(x,y,x+w,y+h,(points,g,id,kind,size=kind,minimum)=>{
+        if(mark)return mark(kind,[points],0,0,source.pieceColor(g,id,size,points,minimum));
         if(found.has(kind))return;
         const p=shape(points);
         if(intersects(p,x,y,x+w,y+h))found.set(kind,p);
       },wholePatch);
     }else{
       const oriented=new Map();
-      HatGeometry.visit(x,y,x+w,y+h,(a,b,c,d,u,v,type)=>{
+      HatGeometry.visit(x,y,x+w,y+h,(a,b,c,d,u,v,type,slot)=>{
         const mirror=type==='H1';
         if(found.has(mirror))return;
         const k=[a,b,mirror].join();
         if(!oriented.has(k))oriented.set(k,shape(HatGeometry.vertices.map(([i,j])=>[a*i+c*j,b*i+d*j])));
-        if(mark)return mark(mirror,oriented.get(k).rings,u,v,source.pieceColor(a,b,u,v,type));
+        if(mark)return mark(mirror,oriented.get(k).rings,u,v,source.pieceColor(a,b,u,v,type,slot));
         if(intersects(oriented.get(k),x-u,y-v,x+w-u,y+h-v))
           found.set(mirror,shape(HatGeometry.vertices.map(([i,j])=>[i,mirror?-j:j])));
       });
@@ -132,33 +157,78 @@
     return Array.from(found,([templateKey,p])=>({...p,templateKey}));
   }
 
-  function previewShapes(pieces){
-    $('printShapeCount').textContent=pieces.length+' tracing template'+(pieces.length===1?'':'s');
+  function previewShapes(pieces,first=0){
+    const stl=stencil.checked;
+    $('printShapeCount').textContent=pieces.length+(stl?' stencil':' tracing template')+(pieces.length===1?'':'s')+(stl?' · Outside dimensions':'');
     $('printShapes').replaceChildren(...pieces.map((p,i)=>{
       const figure=document.createElement('figure');
+      const size=stl?fixed(p.width*25.4)+' × '+fixed(p.height*25.4)+' mm':
+        fixed(p.finishedW)+' × '+fixed(p.finishedH)+' in';
+      const opening=stl&&outline.checked?p.stitch:'';
       figure.innerHTML=`<svg viewBox="0 0 ${p.width} ${p.height}" style="overflow:visible">
-        <path d="${p.cut}" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
-        ${p.stitch?`<path d="${p.stitch}" fill="white" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`:''}
-        </svg><figcaption><b>${PrintLayout.letter(i)}</b> · ${fixed(p.finishedW)} × ${fixed(p.finishedH)} in</figcaption>`;
+        <path d="${p.cut}${opening}" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
+        ${!stl&&p.stitch?`<path d="${p.stitch}" fill="white" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`:''}
+        </svg><figcaption><b>${PrintLayout.letter(first+i)}</b> · ${size}</figcaption>`;
       return figure;
     }));
   }
   function report(message){
     $('printInfo').textContent=message;
-    go.disabled=!plan;
+    go.disabled=!plan||stencil.checked;
+    download.disabled=!plan||!stencil.checked;
+  }
+  function sizeTarget(){
+    return stencil.checked && pieceChoice.value!=='' ? selected[Number(pieceChoice.value)] : area;
+  }
+  function sizeInputs(){
+    const target=sizeTarget();
+    if(document.activeElement!==widthInput)widthInput.value=fixed(target.w*scale);
+    if(document.activeElement!==heightInput)heightInput.value=fixed(target.h*scale);
+  }
+  function stencilLayout(){
+    const seam=outline.checked||$('stlAllowance').checked?Number(seamWidth.value):0;
+    seamWidth.disabled=!seam;
+    $('stlWidthLabel').hidden=!outline.checked;
+    $('stlAllowance').parentElement.hidden=outline.checked;
+    $('printTraceHint').textContent=outline.checked?
+      'Cut along the outside edge. Trace the inside edge to mark the stitch line.':
+      seam?'Cut along the outside edge, including the seam allowance.':'Trace the finished piece without a seam allowance.';
+    const all=selected.length>1 && pieceChoice.value==='',first=Number(pieceChoice.value);
+    const shapes=all?selected:selected.slice(first,first+1);
+    $('printSizeLabel').textContent=all?'Finished design size':'Piece '+PrintLayout.letter(first)+' · finished size';
+    $('printHint').textContent='Changing either dimension scales all pieces together. Import the STL in millimeters at 100%.';
+    download.textContent=all?'Download ZIP':'Download STL';
+    $('printTray').hidden=true;
+    if(!shapes.length)return report('Select an area containing a piece.');
+    if(!Number.isFinite(scale)||scale<=0)return report('Enter a positive size.');
+    sizeInputs();
+    if(shapes.some(p=>Math.max(p.w,p.h)*scale>10000))return report('Choose a smaller stencil size.');
+    const pieces=shapes.map(p=>PrintLayout.piece(p,scale,seam));
+    $('printTray').hidden=false;
+    previewShapes(pieces,first);
+    if(!thickness.validity.valid||!thickness.value)return report('Enter a thickness in steps of 0.1 mm.');
+    plan={pieces,first,thickness:thickness.valueAsNumber,outline:outline.checked};
+    report(pieces.length===1?'1 STL file':pieces.length+' STL files in a ZIP');
   }
   function layout(){
     plan=null;
+    const stl=stencil.checked;
+    $('paperOptions').hidden=$('paperChoice').hidden=$('printFit').hidden=go.hidden=stl;
+    $('stlOptions').hidden=download.hidden=!stl;
+    allowance.parentElement.hidden=stl;
+    $('printTraceOptions').hidden=$('printTray').hidden=!stl&&!templates.checked;
     const imageOnly=design.checked && $('printAsImage').checked;
-    const sized=templates.checked || (design.checked && !imageOnly);
+    const sized=stl||templates.checked || (design.checked && !imageOnly);
+    $('printSize').hidden=$('printSizeHeading').hidden=!sized;
+    if(stl)return stencilLayout();
+    $('printSizeLabel').textContent='Finished size';
+    $('stlWidthLabel').hidden=$('stlAllowance').parentElement.hidden=true;
     const seam=templates.checked && allowance.checked?Number(seamWidth.value):0;
     seamWidth.disabled=!seam;
     $('printMode').hidden=!design.checked;
-    $('printTray').hidden=$('printTraceOptions').hidden=!templates.checked;
     $('printTraceHint').textContent=seam?
       'Cut on the solid line. Stitch on the dashed line. Labels show finished sizes.':
       'One full outline per distinct piece, including pieces along the edges.';
-    $('printSize').hidden=$('printSizeHeading').hidden=!sized;
     $('printHint').textContent=[
       imageOnly?'The image fits one sheet without scale marks.':'',
       guide.checked?'The guide shows how the lettered pieces fit together.':'',
@@ -168,7 +238,7 @@
       sized?'Large prints span multiple sheets. Print at 100% and check the 1-inch square.':''
     ].filter(Boolean).join(' ');
     const paper=$('printPaper').value;
-    const [pw,ph]=paper==='letter'?[8.5,11]:[210/25.4,297/25.4];
+    const [pw,ph]=paperSizes[paper].map(mm=>mm/25.4);
     // Keep a full template on one page even when the crop clips most of it.
     function fitScale(w,h){
       const size=Math.min((w-1.04)/area.w,(h-2.36)/area.h);
@@ -179,8 +249,7 @@
     if(fit && sized)scale=Math.max(landscapeScale,portraitScale);
     if(!design.checked && !guide.checked && !templates.checked)return report('Choose what to print.');
     if(sized && (!Number.isFinite(scale)||scale<=0))return report('Enter a positive size.');
-    if(sized && document.activeElement!==widthInput)widthInput.value=fixed(area.w*scale);
-    if(sized && document.activeElement!==heightInput)heightInput.value=fixed(area.h*scale);
+    if(sized)sizeInputs();
     const tooLarge='Over 500 sheets. Choose a smaller size or a larger selection.';
     if(templates.checked && selected.some(p=>Math.max(p.w,p.h)*scale>500*Math.hypot(pw,ph)))
       return report(tooLarge);
@@ -219,7 +288,13 @@
     const {cx,cy,s,width,height}=view;
     area={x:cx+(rect.l-.5)*width/s,y:cy+(rect.t-.5)*height/s,
       w:(rect.r-rect.l)*width/s,h:(rect.b-rect.t)*height/s};
+    const previous=pieceChoice.value===''?null:selected[Number(pieceChoice.value)];
     selected=shapesIn(area);
+    pieceChoice.replaceChildren(...selected.map((p,i)=>new Option('Piece '+PrintLayout.letter(i),i)));
+    if(selected.length>1)pieceChoice.add(new Option('All pieces',''),0);
+    const index=selected.findIndex(p=>p.templateKey===previous?.templateKey);
+    pieceChoice.value=selected.length===1?'0':index<0?'':String(index);
+    pieceChoice.disabled=selected.length<2;
     layout();
   }
   function box(){
@@ -235,7 +310,8 @@
   function full(){
     rect={l:0,t:0,r:1,b:1};
     setPan(false);
-    fit=true;box();select();
+    if(!stencil.checked)fit=true;
+    box();select();
   }
   function sizeCrop(){
     const ratio=view.width/view.height;
@@ -415,10 +491,17 @@
     drag=null;box();select();
   };
   for(const input of [widthInput,heightInput])input.oninput=()=>{
-    fit=false;scale=input.valueAsNumber/(input===widthInput?area.w:area.h);layout();
+    const target=sizeTarget();
+    fit=false;scale=input.valueAsNumber/(input===widthInput?target.w:target.h);layout();
   };
   $('printFit').onclick=()=>{fit=true;layout()};
-  for(const input of [$('printPaper'),design,guide,templates,$('printMode'),allowance,seamWidth])input.onchange=layout;
+  for(const input of [$('printPaper'),design,guide,templates,$('printMode'),allowance,seamWidth,
+    $('stlStyle'),$('stlAllowance'),pieceChoice])input.onchange=layout;
+  thickness.oninput=layout;
+  $('printFormat').onchange=()=>{
+    if(stencil.checked)fit=false;
+    layout();
+  };
   $('printFull').onclick=full;
   function open(){
     if(dialog.open)return;
@@ -435,6 +518,7 @@
   $('printClose').onclick=$('printCancel').onclick=()=>dialog.close();
   dialog.onclose=()=>{
     cancelAnimationFrame(frame);frame=0;
+    source.closePreview?.();
     fingers.clear();crop.classList.remove('grabbing');
     drag=null;image.width=1;
   };
@@ -442,7 +526,10 @@
   window.addEventListener('keydown',e=>{
     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='p'){
       e.preventDefault();
-      if(dialog.open)go.click();else open();
+      if(dialog.open){
+        if(stencil.checked)$('printSheetsMode').click();
+        else go.click();
+      }else open();
     }
     if(dialog.open)e.stopImmediatePropagation();
   },true);
@@ -463,8 +550,10 @@
     const {cols,rows,w,h}=plan;
     const pw=w/cols,ph=h/rows,dw=area.w/cols,dh=area.h/rows;
     const out=document.createElement('canvas');
-    out.width=Math.max(1,Math.round(240*pw));
-    out.height=Math.max(1,Math.round(240*ph));
+    // Bound raster memory on poster sizes. Guides and templates stay vector.
+    const dpi=Math.min(240,Math.sqrt(16e6/(pw*ph)));
+    out.width=Math.max(1,Math.round(dpi*pw));
+    out.height=Math.max(1,Math.round(dpi*ph));
     const context=out.getContext('2d'),p=source.pattern;
     const density=repeat?repeat.length/(p.width*p.height):p?1.4:1/13.856;
     if(dw*dh*density>80000){
@@ -472,7 +561,7 @@
       const sw=(rect.r-rect.l)*image.width/cols,sh=(rect.b-rect.t)*image.height/rows;
       context.drawImage(image,rect.l*image.width+col*sw,rect.t*image.height+row*sh,sw,sh,0,0,out.width,out.height);
     }else{
-      source.render(context,area.x+(col+.5)*dw,area.y+(row+.5)*dh,240*plan.designScale,view.s);
+      source.render(context,area.x+(col+.5)*dw,area.y+(row+.5)*dh,dpi*plan.designScale,view.s);
     }
     const img=new Image();
     img.style.width=pw+'in';img.style.height=ph+'in';
@@ -486,13 +575,33 @@
     paperStyle.textContent='';
   }
   window.addEventListener('afterprint',cleanup);
+  let exporter;
+  download.onclick=async()=>{
+    if(fingers.size)return;
+    if(frame){cancelAnimationFrame(frame);drawView()}
+    if(!plan||download.disabled)return;
+    const current=plan;
+    download.disabled=true;
+    try{
+      exporter??=Promise.all(['vendor/earcut.min.js','vendor/fflate.min.js','print-stl.js'].map(load));
+      await exporter;
+      if(!dialog.open||plan!==current)return;
+      PrintStl.download(current);
+    }catch(error){
+      exporter=null;
+      report('Could not export the stencil. Check the size or try a different allowance.');
+      console.error(error);
+    }finally{if(plan===current)download.disabled=false}
+  };
   go.onclick=async()=>{
     if(fingers.size)return;
     if(frame){cancelAnimationFrame(frame);drawView()}
     if(!plan||go.disabled)return;
     go.disabled=true;
     const {paper,landscape,cols,rows,pages,imageOnly}=plan;
-    paperStyle.textContent='@page{size:'+paper+(landscape?' landscape':' portrait')+';margin:.5in}';
+    const [short,long]=paperSizes[paper];
+    const [width,height]=landscape?[long,short]:[short,long];
+    paperStyle.textContent=`@page{size:${width}mm ${height}mm;margin:.5in}`;
     sheets.replaceChildren();
     const dimensions=fixed(area.w*scale)+' × '+fixed(area.h*scale)+' in';
     try{

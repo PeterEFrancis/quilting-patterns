@@ -100,7 +100,8 @@ input[type=color]:hover,input.current{outline:2px solid #273754;outline-offset:1
     <label class="row"><span>Color by</span><span class="select" data-icon="down">
       <select id="mode">
         <option value="type">Tile type</option><option value="angle">Orientation</option>
-        <option value="mirror">Reflection</option><option value="random">Random</option>
+        <option value="mirror">Reflection</option><option value="minimum">Minimum colors</option>
+        <option value="random">Random</option>
         <option value="single">Solid color</option>
       </select>
     </span></label>
@@ -194,10 +195,10 @@ window.HatGeometry = (() => {
   // throughout and convert to Cartesian only at the leaves.
   function group(parts, polygon) {
     return cos.map((_, r) => {
-      const children = parts.map(([shape, turn, u, v]) => {
+      const children = parts.map(([shape, turn, u, v],slot) => {
         for (let i = 0; i < r; i++) [u,v] = [-v,u+v];
         const k = (r+turn+6)%6;
-        return {u,v,node: typeof shape === 'string' ? {type:shape,k,radius:5} : shape[k]};
+        return {u,v,node: typeof shape === 'string' ? {type:shape,k,slot,radius:5} : shape[k]};
       });
       const radius = Math.max(...children.map(({u,v,node}) =>
         Math.sqrt(u*u+u*v+v*v) + node.radius));
@@ -273,7 +274,7 @@ window.HatGeometry = (() => {
         for (const child of node.children) walk(child.node,u+child.u,v+child.v);
       } else {
         const {k,type} = node, sign = type === 'H1' ? -1 : 1;
-        draw(cos[k],sin[k],-sign*sin[k],sign*cos[k],x,y,type);
+        draw(cos[k],sin[k],-sign*sin[k],sign*cos[k],x,y,type,node.slot);
       }
     }
     if(part) walk(part,0,0);
@@ -319,18 +320,31 @@ const labels={
   type:['F · Pentagon','H · Hexagon','P · Parallelogram','T · Triangle','Reflected hat'],
   angle:['0°','60°','120°','180°','240°','300°','Reflected hat'],
   mirror:['Standard hat','Reflected hat'], random:['Color 1','Color 2','Color 3','Color 4','Color 5'],
+  minimum:['Color 1','Color 2','Color 3','Color 4'],
   single:['All hats']
 };
 let colors=[];
 for(const name in palettes) palette.add(new Option(name,name));
 function swatches(){
+  const minimum=mode.value==='minimum';
+  $('paint').disabled=minimum;
+  if(minimum){
+    if(painting)setTool(false);
+    const available=palettes[palette.value].split(' ').map(hex=>'#'+hex);
+    for(let i=1;i<4;i++)if(colors.indexOf(colors[i])<i)
+      colors[i]=available.find(c=>!colors.slice(0,4).includes(c));
+  }
   $('swatches').replaceChildren(...labels[mode.value].map((label,i)=>{
     const input=document.createElement('input');
     input.type='color';
     input.title=label;
     input.setAttribute('aria-label',label);
     input.value=colors[i];
-    input.oninput=()=>{colors[i]=input.value; drawSoon()};
+    input.oninput=()=>{
+      const j=colors.indexOf(input.value);
+      if(minimum&&j>=0&&j<4&&j!==i)$('swatches').children[j].value=colors[j]=colors[i];
+      colors[i]=input.value; drawSoon();
+    };
     return input;
   }));
   $('shuffle').disabled=mode.value==='single';
@@ -373,11 +387,20 @@ hat.closePath();
 $('logo').setAttribute('viewBox','-1.6 -2.25 6.2 5.4');
 $('logo').innerHTML='<polygon points="'+HatGeometry.vertices.join(' ')+'"/>';
 const typeIndex={F:0,H:1,P:2,T:3,H1:4};
-function colorIndex(rule,a,b,x,y,type){
+// Hat origins have even axial coordinates. Color by u/2 mod 4 plus an
+// offset for each orientation and position in H. Both tilings contain
+// an 11-hat patch requiring four colors.
+const phase=(x,y)=>Math.round((x-y/Math.sqrt(3))/2)&3;
+const ordinary=[1,3,3,2,0,0],secondH=[3,3,3,0,0,0],reflected=[2,3,0,1,0,3];
+function colorIndex(rule,a,b,x,y,type,slot){
   switch(rule){
     case 'type':return typeIndex[type];
     case 'angle':return type==='H1'?6:(Math.round(3*Math.atan2(b,a)/Math.PI)+6)%6;
     case 'mirror':return type==='H1'?1:0;
+    case 'minimum':{
+      const offsets=type==='H1'?reflected:type==='H'&&slot===1?secondH:ordinary;
+      return (phase(x,y)+offsets[(Math.round(3*Math.atan2(b,a)/Math.PI)+6)%6])&3;
+    }
     case 'random':{
       let h=Math.imul(x*2,73856093)^Math.imul(Math.round(y*2/Math.sqrt(3)),19349663);
       return ((h^h>>>16)>>>0)%5;
@@ -417,11 +440,11 @@ function preview(ctx,cx,cy,scale,s=base*zoom){
   // Reuse whole substitution patches when individual hats get small.
   const resolution=scale<=1.5?1.5:scale<=3?3:5;
   const style=[mode.value,...colors,edges.checked,ink.value,metatiles.checked && +depth.value<3?depth.value:0,resolution].join();
-  if(style!==lastStyle){stamps.clear();lastStyle=style}
+  if(style!==lastStyle){for(const cache of stamps)cache.clear();lastStyle=style}
   const useCache=s<2.6 && mode.value!=='random';
   ctx.imageSmoothingQuality='medium';
   const marks=[];
-  if(useCache) for(const id of painted.keys()){
+  if(useCache&&mode.value!=='minimum') for(const id of painted.keys()){
     const x2=Math.round(id/10000000);
     marks.push([x2/2,(id-x2*10000000)*Math.sqrt(3)/2]);
   }
@@ -429,13 +452,14 @@ function preview(ctx,cx,cy,scale,s=base*zoom){
     const r=node.radius;
     // Draw patches with hand-painted hats individually.
     if(marks.some(([mx,my])=>Math.abs(x-mx)<r && Math.abs(y-my)<r)) return false;
-    if(!stamps.has(node)){
+    const shift=mode.value==='minimum'?phase(x,y):0,cache=stamps[shift];
+    if(!cache.has(node)){
       const image=document.createElement('canvas');
       image.width=image.height=Math.ceil(2*r*resolution)+4;
-      render(image.getContext('2d'),0,0,resolution,2.6,null,node);
-      stamps.set(node,image);
+      render(image.getContext('2d'),0,0,resolution,2.6,null,node,shift);
+      cache.set(node,image);
     }
-    const image=stamps.get(node),size=image.width*scale/resolution;
+    const image=cache.get(node),size=image.width*scale/resolution;
     ctx.resetTransform();
     ctx.drawImage(image,(x-cx)*scale+(canvas.width-size)/2,(y-cy)*scale+(canvas.height-size)/2,size,size);
     return true;
@@ -498,9 +522,9 @@ function drawGrid(scale,ctx,cx,cy,dpr){
   ctx.stroke();
   ctx.resetTransform();
 }
-const stamps=new Map();
+const stamps=Array.from({length:4},()=>new Map());
 let lastStyle;
-function render(ctx,cx,cy,scale,s,stamp,part){
+function render(ctx,cx,cy,scale,s,stamp,part,shift=0){
   const canvas=ctx.canvas,rx=canvas.width/(2*scale),ry=canvas.height/(2*scale);
   const rule=mode.value,outline=edges.checked,stroke=ink.value;
   ctx.lineJoin='round';
@@ -515,9 +539,10 @@ function render(ctx,cx,cy,scale,s,stamp,part){
     for(let i=1;i<polygon.length;i++) boundaries.lineTo(x+polygon[i][0],y+polygon[i][1]);
     boundaries.closePath();
   }
-  HatGeometry.visit(cx-rx,cy-ry,cx+rx,cy+ry,(a,b,c,d,x,y,type)=>{
+  HatGeometry.visit(cx-rx,cy-ry,cx+rx,cy+ry,(a,b,c,d,x,y,type,slot)=>{
     ctx.setTransform(a*scale,b*scale,c*scale,d*scale,(x-cx)*scale+canvas.width/2,(y-cy)*scale+canvas.height/2);
-    ctx.fillStyle=(!part && painted.get(key(x,y)))||colors[colorIndex(rule,a,b,x,y,type)];
+    const index=colorIndex(rule,a,b,x,y,type,slot);
+    ctx.fillStyle=rule==='minimum'?colors[(index+shift)&3]:(!part&&painted.get(key(x,y)))||colors[index];
     if(!outline) ctx.strokeStyle=ctx.fillStyle;
     ctx.fill(hat);
     ctx.stroke(hat);
@@ -574,6 +599,7 @@ canvas.addEventListener('gesturechange',e=>{
 // Painting is a separate layer, so changing a palette preserves hand-painted hats.
 let painting=false,space=false,stroke=null;
 function setTool(on){
+  if(on&&$('paint').disabled)return;
   painting=on;
   $('pan').setAttribute('aria-pressed',!on);
   $('paint').setAttribute('aria-pressed',on);
@@ -585,10 +611,10 @@ $('paint').onclick=()=>setTool(true);
 function tileAt(px,py){
   const x=cx+(px-width/2)/(base*zoom),y=cy+(py-height/2)/(base*zoom);
   let tile;
-  HatGeometry.visit(x,y,x,y,(a,b,c,d,tx,ty,type)=>{
+  HatGeometry.visit(x,y,x,y,(a,b,c,d,tx,ty,type,slot)=>{
     const u=x-tx,v=y-ty;
     if(ctx.isPointInPath(hat,a*u+b*v,c*u+d*v))
-      tile={id:key(tx,ty),index:colorIndex(mode.value,a,b,tx,ty,type)};
+      tile={id:key(tx,ty),index:colorIndex(mode.value,a,b,tx,ty,type,slot)};
   });
   return tile;
 }
@@ -654,7 +680,7 @@ canvas.onpointerleave=()=>highlight();
 canvas.onpointermove=e=>{
   if(!fingers.has(e.pointerId)){
     const tile=tileAt(e.clientX,e.clientY);
-    highlight(tile && !painted.has(tile.id)?$('swatches').children[tile.index]:undefined);
+    highlight(tile && (mode.value==='minimum'||!painted.has(tile.id))?$('swatches').children[tile.index]:undefined);
     return;
   }
   highlight();
@@ -676,7 +702,7 @@ canvas.onlostpointercapture=e=>{
 };
 window.onkeydown=e=>{
   if(e.metaKey||e.ctrlKey){
-    if(e.key==='z' && historyStack.length){e.preventDefault();$('undo').click()}
+    if(e.key==='z' && mode.value!=='minimum' && historyStack.length){e.preventDefault();$('undo').click()}
     return;
   }
   if(e.target.matches('input,select')) return;
@@ -695,7 +721,7 @@ window.onresize=resize;
 resize();
 loadPalette();
 window.quiltOutput={
-  pieceColor:(a,b,x,y,type)=>painted.get(key(x,y))||colors[colorIndex(mode.value,a,b,x,y,type)],
+  pieceColor:(a,b,x,y,type,slot)=>(mode.value!=='minimum'&&painted.get(key(x,y)))||colors[colorIndex(mode.value,a,b,x,y,type,slot)],
   view:()=>({cx,cy,s:base*zoom,width,height,minS:base*.01,maxS:base*16,limit:1e6}),
   render:renderView,preview
 };

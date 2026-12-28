@@ -89,6 +89,16 @@ const labels={
 let colors=[];
 const angleColors=new Map();
 let orientations;
+let minimum=pattern.minimum;
+function offerMinimum(){
+  mode.add(new Option('Minimum colors','minimum'),mode.length-2);
+}
+if(minimum?.patch||pattern.build){
+  const script=document.createElement('script');
+  script.src=pattern.build?'minimum-colors.js':'patch-colors.js';
+  script.onload=offerMinimum;
+  document.head.append(script);
+}else if(minimum)offerMinimum();
 function setOrientations(data){
   if(!data)return;
   orientations=data.indices;
@@ -106,6 +116,17 @@ for(const name in palettes) palette.add(new Option(name,name));
 function swatches(){
   angleColors.clear();
   const angle=mode.value==='angle';
+  const minimal=mode.value==='minimum';
+  $('paint').disabled=minimal;
+  if(minimal){
+    if(painting)setTool(false);
+    minimum??=MinimumColors(pattern);
+    if(minimum.patch)minimum=PatchColors(pattern);
+    labels.minimum=labels.random.slice(0,minimum.count);
+    const available=palettes[palette.value].split(' ').map(hex=>'#'+hex);
+    for(let i=1;i<minimum.count;i++)if(colors.indexOf(colors[i])<i)
+      colors[i]=available.find(c=>!colors.slice(0,minimum.count).includes(c));
+  }
   $('swatches').classList.toggle('twoRows',angle&&labels.angle.length>6);
   $('swatches').replaceChildren(...labels[mode.value].map((label,i)=>{
     const input=document.createElement('input');
@@ -114,7 +135,11 @@ function swatches(){
       ' clockwise from right, along the longer leg':' clockwise from the reference piece'):label;
     input.setAttribute('aria-label',input.title);
     input.value=colors[i];
-    input.oninput=()=>{colors[i]=input.value; angleColors.clear(); drawSoon()};
+    input.oninput=()=>{
+      const j=colors.indexOf(input.value);
+      if(minimal&&j>=0&&j<minimum.count&&j!==i)$('swatches').children[j].value=colors[j]=colors[i];
+      colors[i]=input.value;angleColors.clear();drawSoon();
+    };
     if(!angle)return input;
     const swatch=document.createElement('label');
     swatch.append(input,label);
@@ -165,8 +190,8 @@ pattern.build?.((points,group)=>pieces.push({path:polygon(points),group}));
 // The same world coordinates identify pieces while painting, panning or zooming.
 function visit(left,top,right,bottom,emit){
   if(pattern.visit){
-    pattern.visit(left,top,right,bottom,(points,group,id,shape,size=shape)=>
-      emit(polygon(points),group,id,0,0,size,points));
+    pattern.visit(left,top,right,bottom,(points,group,id,shape,size=shape,assigned)=>
+      emit(polygon(points),group,id,0,0,size,points,assigned));
     return;
   }
   for(let j=Math.floor(top/H)-1;j<=Math.floor(bottom/H)+1;j++){
@@ -179,9 +204,10 @@ function visit(left,top,right,bottom,emit){
     }
   }
 }
-function colorIndex(group,id,other,points){
+function colorIndex(group,id,other,points,assigned){
   switch(mode.value){
     case 'type':return group;
+    case 'minimum':return minimum.index?minimum.index(group,id,other,points,assigned):assigned;
     case 'angle':return orientations?orientations[points]:
       ((pattern.orientation(points)/(2*Math.PI)+1)%1)*labels.angle.length;
     case 'single':return 0;
@@ -193,9 +219,9 @@ function colorIndex(group,id,other,points){
     default:return other;
   }
 }
-function pieceColor(group,id,other,points){
-  if(painted.has(id))return painted.get(id);
-  const index=colorIndex(group,id,other,points);
+function pieceColor(group,id,other,points,assigned){
+  if(mode.value!=='minimum'&&painted.has(id))return painted.get(id);
+  const index=colorIndex(group,id,other,points,assigned);
   if(mode.value!=='angle'||orientations)return colors[index];
   // Blend adjacent palette stops around the circle, including the last-to-first seam.
   const key=Math.round(index*1e6);
@@ -212,12 +238,13 @@ function drawSoon(){
 }
 function render(c,x0,y0,sx,sy,pixelRatio,z){
   const ox=c.canvas.width/2,oy=c.canvas.height/2;
+  if(mode.value==='minimum')minimum.prepare?.(x0-ox/sx,y0-oy/sy,x0+ox/sx,y0+oy/sy,c!==ctx);
   c.lineJoin='round';
   c.strokeStyle=ink.value;
   c.lineWidth=edges.checked?Math.min(2,Math.sqrt(z)*.85)*pixelRatio/sx:1.3/sx;
-  visit(x0-ox/sx,y0-oy/sy,x0+ox/sx,y0+oy/sy,(path,g,id,x,y,other,points)=>{
+  visit(x0-ox/sx,y0-oy/sy,x0+ox/sx,y0+oy/sy,(path,g,id,x,y,other,points,assigned)=>{
     c.setTransform(sx,0,0,sy,ox+(x-x0)*sx,oy+(y-y0)*sy);
-    c.fillStyle=pieceColor(g,id,other,points);
+    c.fillStyle=pieceColor(g,id,other,points,assigned);
     if(!edges.checked)c.strokeStyle=c.fillStyle;
     c.fill(path);
     c.stroke(path);
@@ -241,12 +268,14 @@ function preview(ctx,cx,cy,s,viewScale){
   ctx.fillStyle=colors[0];
   ctx.fillRect(0,0,canvas.width,canvas.height);
   // Rasterize one repeat for dense views without individual color overrides.
-  if(pieces.length && z<.32 && !painted.size && !['random','repeat'].includes(mode.value)){
+  const minimal=mode.value==='minimum';
+  if(pieces.length && z<.32 && (minimal||!painted.size) && !['random','repeat'].includes(mode.value)){
+    const w=minimal?W*minimum.cols:W,h=minimal?H*minimum.rows:H;
     const tile=document.createElement('canvas');
-    tile.width=Math.ceil(W*s);tile.height=Math.ceil(H*s);
-    render(tile.getContext('2d'),W/2,H/2,tile.width/W,tile.height/H,ratio,z);
+    tile.width=Math.ceil(w*s);tile.height=Math.ceil(h*s);
+    render(tile.getContext('2d'),w/2,h/2,tile.width/w,tile.height/h,ratio,z);
     const fill=ctx.createPattern(tile,'repeat');
-    fill.setTransform(new DOMMatrix([W*s/tile.width,0,0,H*s/tile.height,canvas.width/2-cx*s,canvas.height/2-cy*s]));
+    fill.setTransform(new DOMMatrix([w*s/tile.width,0,0,h*s/tile.height,canvas.width/2-cx*s,canvas.height/2-cy*s]));
     ctx.fillStyle=fill;
     ctx.fillRect(0,0,canvas.width,canvas.height);
   }else render(ctx,cx,cy,s,s,ratio,z);
@@ -309,9 +338,9 @@ $('paint').onclick=()=>setTool(true);
 function tileAt(px,py){
   const x=cx+(px-width/2)/(base*zoom),y=cy+(py-height/2)/(base*zoom);
   let tile;
-  visit(x,y,x,y,(path,g,id,tx,ty,other,points)=>{
+  visit(x,y,x,y,(path,g,id,tx,ty,other,points,assigned)=>{
     if(ctx.isPointInPath(path,x-tx,y-ty)){
-      const index=colorIndex(g,id,other,points);
+      const index=colorIndex(g,id,other,points,assigned);
       tile={id,index:mode.value==='angle'?Math.round(index)%labels.angle.length:index};
     }
   });
@@ -379,7 +408,7 @@ canvas.onpointerleave=()=>highlight();
 canvas.onpointermove=e=>{
   if(!fingers.has(e.pointerId)){
     const tile=tileAt(e.clientX,e.clientY);
-    const swatch=tile&&!painted.has(tile.id)?$('swatches').children[tile.index]:undefined;
+    const swatch=tile&&(mode.value==='minimum'||!painted.has(tile.id))?$('swatches').children[tile.index]:undefined;
     highlight(swatch?.control||swatch);
     return;
   }
@@ -402,7 +431,7 @@ canvas.onlostpointercapture=e=>{
 };
 window.onkeydown=e=>{
   if(e.metaKey||e.ctrlKey){
-    if(e.key==='z' && historyStack.length){e.preventDefault();$('undo').click()}
+    if(e.key==='z' && mode.value!=='minimum' && historyStack.length){e.preventDefault();$('undo').click()}
     return;
   }
   if(e.target.matches('input,select')) return;
@@ -422,6 +451,7 @@ resize();
 loadPalette();
 window.quiltOutput={
   pattern,preview,pieceColor,setOrientations,
+  closePreview:()=>minimum?.restore?.(),
   view:()=>({cx,cy,s:base*zoom,width,height,minS:base*minZoom,maxS:base*16,limit:1e5}),
   render:(c,x,y,scale,s=base*zoom)=>render(c,x,y,scale,scale,scale/s,s/base)
 };

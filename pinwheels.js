@@ -2,6 +2,9 @@
 window.pinwheels=(()=>{
   const mix=([x,y],[u,v],t=.5)=>[x+t*(u-x),y+t*(v-y)];
   const guideNote='Match letters to templates. Flip the template for mirrored triangles. Guide shown for placement only.';
+  // Each row assigns a state to each of the five children. States sharing
+  // a residue modulo three have the same fill but different edge neighbors.
+  const states=[[3,5,2,1,1],[2,1,4,0,0],[5,4,1,2,3],[1,3,0,4,2],[0,2,5,3,4],[4,0,3,5,5]];
 
   // With unit short leg and long leg b, the altitude to the hypotenuse
   // splits off a similar triangle of scale 1/c. The remaining four have
@@ -15,7 +18,7 @@ window.pinwheels=(()=>{
     const o=[-w/3,-h/3],long=[o[0]+w,o[1]],short=[o[0],o[1]+h];
     return (left,top,right,bottom,emit,guide=false)=>{
       let patch;
-      function visit(o,a,b,n,id,slot){
+      function visit(o,a,b,n,id,slot,state=0){
         if(patch){
           if(!id.startsWith(patch))return;
         }else{
@@ -35,21 +38,23 @@ window.pinwheels=(()=>{
           const kind=-n;
           // One reversible tracing template per size, independent of rotation.
           const color=twoSizes?2*kind+mirror:slot;
-          emit([o,a,b],color,id,kind,twoSizes?kind:mirror);
+          emit([o,a,b],color,id,kind,twoSizes?kind:mirror,twoSizes?undefined:state%3);
           return;
         }
         const u=mix(a,b,foot),m=mix(o,a),v=mix(a,u),z=mix(o,u);
-        visit(z,m,o,n-step,id+'0',0);
-        visit(v,a,m,n-step,id+'1',1);
-        visit(z,m,u,n-step,id+'2',2);
-        visit(v,u,m,n-step,id+'3',3);
-        visit(u,o,b,n-1,id+'4',4);
+        const row=states[state];
+        visit(z,m,o,n-step,id+'0',0,row[0]);
+        visit(v,a,m,n-step,id+'1',1,row[1]);
+        visit(z,m,u,n-step,id+'2',2,row[2]);
+        visit(v,u,m,n-step,id+'3',3,row[3]);
+        visit(u,o,b,n-1,id+'4',4,row[4]);
       }
       visit(o,long,short,depth,'');
     };
   }
   return {
     'conway-radin-pinwheel':{
+      minimum:{count:3},
       span:18,guideNote,guideKinds:1,labels:['Base corner','Long tip','First center','Second center','Short tip'],
       // From the right-angle vertex to the end of the long leg, in screen coordinates.
       orientation:([o,a])=>Math.atan2(a[1]-o[1],a[0]-o[0]),
@@ -59,6 +64,7 @@ window.pinwheels=(()=>{
       visit:pinwheel(false)
     },
     'sadun-pinwheel':{
+      minimum:{patch:true},
       span:14,guideNote,guideKinds:2,labels:['Large clockwise','Large counterclockwise','Small clockwise','Small counterclockwise'],
       shapeMode:'Size',shapeLabels:['Large triangle','Small triangle'],
       fabric:'264a73 d35454 8cc7be fde6b7 f89750 243658',

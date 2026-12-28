@@ -3,6 +3,7 @@
 // long diagonal of a thick rhomb and the short diagonal of a thin rhomb.
 window.robinson={
   'robinson-triangles':{
+    minimum:{count:2,index:(group,id)=>Number(id.endsWith('b'))},
     span:12,labels:['Wide left','Wide right','Narrow left','Narrow right','Star centers'],
     shapeLabels:['Obtuse triangle','Acute triangle'],
     fabric:'295469 6cacaf d86346 ffd79b 972e50 2d3347',

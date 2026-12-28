@@ -31,6 +31,7 @@ window.substitutions=(()=>{
   }
   const rules=[rule(false),rule(true)];
   const kiteDomino={
+    minimum:{patch:true},
     source:source('Baake & Frettlöh','kite-domino'),span:19,
     labels:['First kites','Second kites','Light dominoes','Dark dominoes'],
     shapeLabels:['Kite','Domino'],fabric:'f4a847 e36349 f6e7bf 267885 284d65 273a44',
@@ -56,22 +57,25 @@ window.substitutions=(()=>{
   // 5pi/7. The published corner dot marks a for the first two and b for
   // the obtuse one. Keep this ordering as each triangle is reflected.
   const t=Math.PI/7,scale=1+2*Math.cos(t),c=1/(2*Math.sin(t/2)),f=c+scale-1;
+  // Relative colors for each child, in the order of the substitutions below.
+  const shifts=[[1,2,2,1,1],[2,2,1,1,0,2,1,0,1],[1,2,1,1,2,0,2,1]];
   const danzer={
+    minimum:{count:3},
     source:source('Ludwig Danzer','danzers-7-fold'),span:25,
     labels:['Needles','First fans','Second fans','First wings','Second wings'],
     shapeLabels:['Narrow triangle','Broad triangle','Obtuse triangle'],
     fabric:'fbba52 83c3ba 377f88 314269 652e56 222c44',
     visit(left,top,right,bottom,emit){
-      function split(o,a,b,kind,n,id){
+      function split(o,a,b,kind,n,id,color=0){
         if(Math.max(o[0],a[0],b[0])<left||Math.min(o[0],a[0],b[0])>right||
            Math.max(o[1],a[1],b[1])<top||Math.min(o[1],a[1],b[1])>bottom)return;
         if(!n){
           const hand=(a[0]-o[0])*(b[1]-o[1])>(a[1]-o[1])*(b[0]-o[0]);
-          emit([o,a,b],kind?2*kind-1+Number(hand):0,String(id),kind);
+          emit([o,a,b],kind?2*kind-1+Number(hand):0,String(id),kind,kind,color);
           return;
         }
-        let k=id*10;
-        const put=(kind,o,a,b)=>split(o,a,b,kind,n-1,k++);
+        let i=0;
+        const put=(child,o,a,b)=>split(o,a,b,child,n-1,id*10+i,(color+shifts[kind][i++])%3);
         if(kind===0){
           const p=mix(o,a,1/scale),q=mix(o,b,1/scale),m=opposite(p,q,o);
           put(0,o,q,p);put(0,m,q,p);put(1,m,a,b);

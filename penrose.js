@@ -7,6 +7,34 @@ window.penrose=(()=>{
   });
   const shift=.2, ratio=2*Math.cos(2*Math.PI/5);
 
+  // The three unused grid directions give fractional distances summing to
+  // one (or two, reflected to one). Crossing order changes along straight
+  // lines in this triangle. Each region stores a verified 3-color assignment
+  // for the five rotations, followed by the five reflected cases.
+  const thick={
+    13:'2012221222',22:'2002001222',23:'1022000212',26:'1122000112',81:'0112222012',
+    90:'0012020211',91:'1112221212',94:'2012211201',100:'1112001112',103:'2012101201',
+    104:'0012002202',127:'1010001110',130:'2011101200',131:'0010001200',162:'2012221011',
+    171:'1010221010',198:'1210221010',207:'1210221210',208:'1020101222',234:'1210101200',235:'1200001120'
+  };
+  const thin={
+    0:'2202102112',9:'2100120102',36:'2202122112',37:'2011112201',40:'0011112211',45:'2001122012',
+    46:'2012212000',49:'0011212011',73:'2000122011',76:'1000120010',77:'1200221012',80:'1020120010'
+  };
+  const short=1-ratio,band=t=>Number(t>short)+Number(t>ratio);
+  function minimum(i,step,up,k,x,y){
+    function distance(l){
+      const t=k[l]-shift-x*dirs[l][0]-y*dirs[l][1];
+      return up?1-t:t;
+    }
+    const u=distance((i+3-step)%5),v=distance((i+3)%5);
+    const region=band(short*u+v)+3*band(v)+9*band(u+v);
+    const side=ratio*u-v;
+    const row=step===1?thick[region+27*band(u)+81*((side> -short)+(side>0))]:
+      thin[region+27*band(ratio*u+v)];
+    return +row[up?i+5:i];
+  }
+
   // The dual face has five thick rhombs around it exactly when each
   // of the five bounding lines cuts a positive-length edge.
   function star(k,i,j,up){
@@ -48,11 +76,12 @@ window.penrose=(()=>{
                Y+Math.max(b,0)+Math.max(d,0)<top || Y+Math.min(b,0)+Math.min(d,0)>bottom) continue;
             const up=sum===3;
             const group=step===2?2:Number(up)+(star(k,i,j,up)?3:0);
-            emit([[X,Y],[X+a,Y+b],[X+a+c,Y+b+d],[X+c,Y+d]],group,i+':'+j+':'+m+':'+n,step-1);
+            emit([[X,Y],[X+a,Y+b],[X+a+c,Y+b+d],[X+c,Y+d]],group,i+':'+j+':'+m+':'+n,
+              step-1,step-1,minimum(i,step,up,k,x,y));
           }
         }
       }
     }
   }
-  return {visit};
+  return {visit,minimum:{count:3}};
 })();
