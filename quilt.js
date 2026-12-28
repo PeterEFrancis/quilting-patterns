@@ -26,6 +26,10 @@ document.body.insertAdjacentHTML('afterbegin',`<canvas id="field" aria-label="${
       <input id="ink" type="color" aria-label="Outline color" title="Outline color">
       <input id="edges" type="checkbox" role="switch" aria-label="Show piece outlines" checked>
     </div>
+    ${pattern.source?`<a class="patternSource" href="${pattern.source.url}" target="_blank" rel="noopener noreferrer">
+      <span><small>Pattern source</small>${pattern.source.publisher}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h14v-5M12 12l8-8M13 4h7v7"/></svg>
+    </a>`:''}
   </div>
 </section>
 <div class="panel bar" id="tools">

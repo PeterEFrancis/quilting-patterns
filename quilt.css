@@ -35,6 +35,9 @@ input[type=color]:hover,input.current{outline:2px solid #273754;outline-offset:1
 .buttons button{flex:1;border:1px solid var(--line);font-size:13px}
 .buttons svg{width:16px}
 .outlines{margin:17px 0 0;padding-top:15px;border-top:1px solid #e7e9ed}
+.patternSource{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:15px;border-top:1px solid #e7e9ed;padding-top:12px;color:var(--blue);font-size:13px;text-decoration:none}
+.patternSource small{display:block;color:#53617a;margin-bottom:3px;font-size:12px}
+.patternSource:hover span{text-decoration:underline;text-underline-offset:3px}
 [role=switch]{appearance:none;-webkit-appearance:none;width:36px;height:21px;border-radius:20px;background:#b5bdc9;margin:0;padding:3px}
 [role=switch]:checked{background:var(--blue)}
 [role=switch]:before{content:"";display:block;background:white;width:15px;height:15px;border-radius:100%;box-shadow:0 1px 3px #0003}
